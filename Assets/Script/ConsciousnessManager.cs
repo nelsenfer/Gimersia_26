@@ -1291,19 +1291,16 @@ public class ConsciousnessManager : MonoBehaviour
             }
         }
 
-        // 4c. Label Teks Jarak Tempuh (Opsional/Pendamping di dekat Bar KM Kanan)
+        // 4c. Label Teks Jarak Tempuh sudah digantikan oleh HUD_VerticalKmBar (Jika masih ada di Hierarchy lama, hapus otomatis agar tidak muncul lagi!)
         Transform distRoot = transform.Find("HUD_DistanceText");
-        if (distRoot == null)
+        if (distRoot != null)
         {
-            RectTransform distBg = PhoneUIHelper.CreatePanel("HUD_DistanceText", transform, new Color(0.08f, 0.10f, 0.14f, 0.82f), new Vector2(0.75f, 0.895f), new Vector2(0.915f, 0.955f));
-            distBg.GetComponent<Image>().raycastTarget = false;
-            distanceText = PhoneUIHelper.CreateText("Text", distBg, "LV.1 | 1.50 KM", new Color(1f, 0.92f, 0.40f), new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f), TextAnchor.MiddleCenter, 28);
-            distRoot = distBg;
+            if (Application.isPlaying)
+                Destroy(distRoot.gameObject);
+            else
+                DestroyImmediate(distRoot.gameObject);
         }
-        else
-        {
-            distanceText = distRoot.GetComponentInChildren<Text>();
-        }
+        distanceText = null;
 
         // 5. Peringatan Ngantuk
         if (sleepWarningText == null)
