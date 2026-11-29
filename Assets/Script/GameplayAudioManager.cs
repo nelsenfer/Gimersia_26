@@ -143,6 +143,7 @@ public class GameplayAudioManager : MonoBehaviour
 
     private readonly List<AudioSource> activeNpcSources = new List<AudioSource>();
     private bool isGameplayStopped = false;
+    private bool isGameplayPaused = false;
 
     public static GameplayAudioManager EnsureExists()
     {
@@ -252,7 +253,7 @@ public class GameplayAudioManager : MonoBehaviour
 
     private void Update()
     {
-        if (isGameplayStopped) return;
+        if (isGameplayStopped || isGameplayPaused) return;
 
         if (playerEngineSource != null)
         {
@@ -508,10 +509,61 @@ public class GameplayAudioManager : MonoBehaviour
         PlayOneShotInternal(clip, volume);
     }
 
+    public static void SetGameplayAudioPaused(bool paused)
+    {
+        if (Instance == null) return;
+        Instance.isGameplayPaused = paused;
+
+        if (paused)
+        {
+            if (Instance.playerEngineSource != null && Instance.playerEngineSource.isPlaying)
+                Instance.playerEngineSource.Pause();
+            if (Instance.heartbeatSource != null && Instance.heartbeatSource.isPlaying)
+                Instance.heartbeatSource.Pause();
+            if (Instance.sfxOneShotSource != null && Instance.sfxOneShotSource.isPlaying)
+                Instance.sfxOneShotSource.Pause();
+
+            for (int i = Instance.activeNpcSources.Count - 1; i >= 0; i--)
+            {
+                AudioSource npcSrc = Instance.activeNpcSources[i];
+                if (npcSrc == null)
+                {
+                    Instance.activeNpcSources.RemoveAt(i);
+                    continue;
+                }
+                if (npcSrc.isPlaying)
+                {
+                    npcSrc.Pause();
+                }
+            }
+        }
+        else if (!Instance.isGameplayStopped)
+        {
+            if (Instance.playerEngineSource != null)
+                Instance.playerEngineSource.UnPause();
+            if (Instance.heartbeatSource != null)
+                Instance.heartbeatSource.UnPause();
+            if (Instance.sfxOneShotSource != null)
+                Instance.sfxOneShotSource.UnPause();
+
+            for (int i = Instance.activeNpcSources.Count - 1; i >= 0; i--)
+            {
+                AudioSource npcSrc = Instance.activeNpcSources[i];
+                if (npcSrc == null)
+                {
+                    Instance.activeNpcSources.RemoveAt(i);
+                    continue;
+                }
+                npcSrc.UnPause();
+            }
+        }
+    }
+
     public static void StopAllLoopingSounds()
     {
         if (Instance == null) return;
         Instance.isGameplayStopped = true;
+        Instance.isGameplayPaused = false;
 
         if (Instance.playerEngineSource != null) Instance.playerEngineSource.Stop();
         if (Instance.heartbeatSource != null) Instance.heartbeatSource.Stop();
@@ -618,6 +670,10 @@ public class GameplayAudioManager : MonoBehaviour
         npcSrc.pitch = isAnyTrollAudio ? 1.0f : Random.Range(0.92f, 1.08f);
         npcSrc.dopplerLevel = isAnyTrollAudio ? 0.08f : Instance.npcDopplerLevel;
         npcSrc.Play();
+        if (Instance.isGameplayPaused)
+        {
+            npcSrc.Pause();
+        }
 
         for (int i = Instance.activeNpcSources.Count - 1; i >= 0; i--)
         {
