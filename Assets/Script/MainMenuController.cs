@@ -10,6 +10,12 @@ public class MainMenuController : MonoBehaviour
     [Header("Scene Settings")]
     [SerializeField] private string gameplaySceneName = "GameplayScene";
 
+    [Header("Main Menu Objects")]
+    [SerializeField] private GameObject[] mainMenuObjects;
+
+    [Header("Level Panel")]
+    [SerializeField] private GameObject levelPanel;
+
     [Header("Settings Panel")]
     [SerializeField] private GameObject settingsPanel;
     [SerializeField] private Slider masterVolumeSlider;
@@ -19,16 +25,18 @@ public class MainMenuController : MonoBehaviour
 
     private void Start()
     {
-        // Hide panels when Main Menu starts
+        // Tampilkan Main Menu saat permainan dimulai
+        SetMainMenuVisible(true);
+
+        // Sembunyikan semua panel saat awal
+        if (levelPanel != null)
+            levelPanel.SetActive(false);
+
         if (settingsPanel != null)
-        {
             settingsPanel.SetActive(false);
-        }
 
         if (creditPanel != null)
-        {
             creditPanel.SetActive(false);
-        }
 
         // Load saved master volume
         float savedVolume = PlayerPrefs.GetFloat(
@@ -53,7 +61,58 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // PLAY BUTTON
+    // SHOW OR HIDE MAIN MENU
+    private void SetMainMenuVisible(bool visible)
+    {
+        if (mainMenuObjects == null)
+            return;
+
+        foreach (GameObject menuObject in mainMenuObjects)
+        {
+            if (menuObject != null)
+                menuObject.SetActive(visible);
+        }
+    }
+
+    // PLAY BUTTON: OPEN LEVEL PANEL
+    public void OpenLevelPanel()
+    {
+        if (settingsPanel != null)
+            settingsPanel.SetActive(false);
+
+        if (creditPanel != null)
+            creditPanel.SetActive(false);
+
+        // Matikan tampilan Main Menu
+        SetMainMenuVisible(false);
+
+        // Tampilkan Level Panel
+        if (levelPanel != null)
+        {
+            levelPanel.SetActive(true);
+
+            Debug.Log("[MainMenu] Level Panel berhasil dibuka.");
+        }
+        else
+        {
+            Debug.LogError(
+                "[MainMenu] Level Panel belum dihubungkan!"
+            );
+        }
+    }
+
+    // BACK BUTTON: RETURN TO MAIN MENU
+    public void CloseLevelPanel()
+    {
+        if (levelPanel != null)
+            levelPanel.SetActive(false);
+
+        SetMainMenuVisible(true);
+
+        Debug.Log("[MainMenu] Kembali ke Main Menu.");
+    }
+
+    // START GAME: DIPANGGIL DARI LEVEL PANEL
     public void PlayGame()
     {
         if (!Application.CanStreamedLevelBeLoaded(gameplaySceneName))
@@ -68,7 +127,7 @@ public class MainMenuController : MonoBehaviour
 
         PlayerPrefs.Save();
 
-        Debug.Log("Starting Game...");
+        Debug.Log("[MainMenu] Starting Gameplay...");
 
         SceneManager.LoadScene(gameplaySceneName);
     }
@@ -76,62 +135,38 @@ public class MainMenuController : MonoBehaviour
     // SETTINGS BUTTON
     public void OpenSettings()
     {
-        // Close Credits when opening Settings
         if (creditPanel != null)
-        {
             creditPanel.SetActive(false);
-        }
 
         if (settingsPanel != null)
-        {
             settingsPanel.SetActive(true);
-        }
     }
 
-    // BACK BUTTON SETTINGS
+    // CLOSE SETTINGS
     public void CloseSettings()
     {
         if (settingsPanel != null)
-        {
             settingsPanel.SetActive(false);
-        }
     }
 
     // CREDITS BUTTON
     public void OpenCredits()
     {
-        // Close Settings when opening Credits
         if (settingsPanel != null)
-        {
             settingsPanel.SetActive(false);
-        }
 
         if (creditPanel != null)
-        {
             creditPanel.SetActive(true);
-
-            Debug.Log("[MainMenu] Credits berhasil dibuka.");
-        }
-        else
-        {
-            Debug.LogError(
-                "[MainMenu] Credit Panel belum dihubungkan!"
-            );
-        }
     }
 
-    // CLOSE CREDITS BUTTON
+    // CLOSE CREDITS
     public void CloseCredits()
     {
         if (creditPanel != null)
-        {
             creditPanel.SetActive(false);
-
-            Debug.Log("[MainMenu] Credits berhasil ditutup.");
-        }
     }
 
-    // MASTER VOLUME SLIDER
+    // MASTER VOLUME
     public void SetMasterVolume(float value)
     {
         AudioListener.volume = Mathf.Clamp01(value);
@@ -144,7 +179,7 @@ public class MainMenuController : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    // QUIT BUTTON
+    // EXIT BUTTON
     public void QuitGame()
     {
         Debug.Log("Closing Game...");
