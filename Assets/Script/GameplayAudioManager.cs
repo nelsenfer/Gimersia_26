@@ -201,6 +201,10 @@ public class GameplayAudioManager : MonoBehaviour
                     ? Instance.mainMenuBgmLoopClip
                     : Instance.alternateMainMenuBgmClip;
             }
+            if (cachedMainMenuBgmClip == null)
+            {
+                cachedMainMenuBgmClip = Resources.Load<AudioClip>("MainMenuBGM");
+            }
         }
 
         if (cachedMainMenuBgmClip == null) return;
