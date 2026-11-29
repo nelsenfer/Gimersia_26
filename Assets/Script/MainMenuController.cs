@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
 public class MainMenuController : MonoBehaviour
 {
@@ -61,6 +62,24 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
+    // DETECT ESCAPE KEY
+    private void Update()
+    {
+        // ESC hanya berfungsi ketika Level Panel terbuka
+        if (levelPanel == null || !levelPanel.activeSelf)
+            return;
+
+        if (Keyboard.current != null &&
+            Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            CloseLevelPanel();
+
+            Debug.Log(
+                "[MainMenu] Level Panel ditutup menggunakan ESC."
+            );
+        }
+    }
+
     // SHOW OR HIDE MAIN MENU
     private void SetMainMenuVisible(bool visible)
     {
@@ -101,7 +120,7 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // BACK BUTTON: RETURN TO MAIN MENU
+    // BACK BUTTON / ESC: RETURN TO MAIN MENU
     public void CloseLevelPanel()
     {
         if (levelPanel != null)
