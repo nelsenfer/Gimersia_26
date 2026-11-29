@@ -16,7 +16,8 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private GameObject menuPole;
     [SerializeField] private GameObject gameTitle;
 
-    [Header("Level Panel")]
+    [Header("Level Selection")]
+    [SerializeField] private GameObject levelBackground;
     [SerializeField] private GameObject levelPanel;
 
     [Header("Settings Panel")]
@@ -31,10 +32,14 @@ public class MainMenuController : MonoBehaviour
         // Tampilkan Main Menu saat permainan dimulai
         SetMainMenuVisible(true);
 
-        // Sembunyikan semua panel saat awal
+        // Sembunyikan panel Level saat awal
+        if (levelBackground != null)
+            levelBackground.SetActive(false);
+
         if (levelPanel != null)
             levelPanel.SetActive(false);
 
+        // Sembunyikan panel lainnya saat awal
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
 
@@ -75,7 +80,9 @@ public class MainMenuController : MonoBehaviour
         {
             CloseLevelPanel();
 
-            Debug.Log("[MainMenu] Kembali ke Main Menu menggunakan ESC.");
+            Debug.Log(
+                "[MainMenu] Kembali ke Main Menu menggunakan ESC."
+            );
         }
     }
 
@@ -105,7 +112,22 @@ public class MainMenuController : MonoBehaviour
         if (creditPanel != null)
             creditPanel.SetActive(false);
 
-        // Tampilkan Level Panel
+        // Tampilkan Level Background terlebih dahulu
+        if (levelBackground != null)
+        {
+            levelBackground.SetActive(true);
+
+            // Atur background berada di belakang Level Panel
+            levelBackground.transform.SetAsLastSibling();
+        }
+        else
+        {
+            Debug.LogWarning(
+                "[MainMenu] Level Background belum dihubungkan!"
+            );
+        }
+
+        // Tampilkan Level Panel di atas background
         if (levelPanel != null)
         {
             levelPanel.SetActive(true);
@@ -113,7 +135,9 @@ public class MainMenuController : MonoBehaviour
             // Pastikan Level Panel berada paling depan
             levelPanel.transform.SetAsLastSibling();
 
-            Debug.Log("[MainMenu] Full Level Panel dibuka.");
+            Debug.Log(
+                "[MainMenu] Level Background dan Level Panel dibuka."
+            );
         }
         else
         {
@@ -126,8 +150,13 @@ public class MainMenuController : MonoBehaviour
     // BACK BUTTON / ESC
     public void CloseLevelPanel()
     {
+        // Sembunyikan Level Panel
         if (levelPanel != null)
             levelPanel.SetActive(false);
+
+        // Sembunyikan Level Background
+        if (levelBackground != null)
+            levelBackground.SetActive(false);
 
         // Kembalikan Main Menu
         SetMainMenuVisible(true);
