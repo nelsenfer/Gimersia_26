@@ -151,6 +151,40 @@ public class ConsciousnessManager : MonoBehaviour
     [SerializeField] private Button pauseMainMenuButton;
     [SerializeField] private Button pauseTryAgainButton;
 
+    [Header("Panel Tutorial Cara Bermain (3 Halaman: Setir Kiri, HP Kanan, Info Bar HUD)")]
+    [Tooltip("Jika aktif, panel Tutorial otomatis terbuka saat memulai Level 1")]
+    [SerializeField] private bool showTutorialOnLevel1Start = true;
+    [Tooltip("Background hijau bergaris putih untuk Tutorial (CANVAS TUTORIAL.png / CANVAS SETTINGS.png)")]
+    [SerializeField] private Sprite tutorialPanelBgSprite;
+    [Tooltip("Ikon tombol halaman 1, 2, 3 (Otomatis terisi dari UI Level/1.png, 2.png, 3.png)")]
+    [SerializeField] private Sprite[] tutorialPageNumberSprites = new Sprite[3];
+    [Tooltip("Slot Screenshot untuk Halaman 1 (Setir Kiri), Halaman 2 (HP Kanan), dan Halaman 3 (Info Bar HUD). Tinggal drag & drop gambar screenshot ke sini!")]
+    [SerializeField] private Sprite[] tutorialSlideScreenshots = new Sprite[3];
+    [SerializeField] private string[] tutorialSlideTitles = new string[3]
+    {
+        "1. KONTROL SETIR (AREA KIRI)",
+        "2. KONTROL SMARTPHONE (AREA KANAN)",
+        "3. INFORMASI BAR & INDIKATOR"
+    };
+    [TextArea(2, 4)]
+    [SerializeField] private string[] tutorialSlideDescriptions = new string[3]
+    {
+        "Arahkan kursor mouse ke Setir di Area Kiri, lalu Klik Kiri Tahan & Geser (Drag) ke Kiri atau Kanan untuk memutar setir dan berpindah jalur menghindari kendaraan di depan.",
+        "Tekan Klik Kanan Mouse untuk Mengangkat / Menurunkan HP. Gunakan Klik Kiri di layar HP untuk membuka kunci Sidik Jari (Tahan 2 Detik), memainkan Minigame, dan Tarik (Swipe) ke Atas untuk mengganti Reels.",
+        "• Bar Petir (Kiri Atas): Kesadaranmu yang terus turun; isi kembali dengan bermain HP sebelum matamu tertutup!\n• Ikon Hati (Kiri Atas): Sisa nyawa jika menabrak kendaraan.\n• Bar Vertikal (Kanan): Progres jarak perjalananmu sampai ke rumah!"
+    };
+
+    [SerializeField] private GameObject tutorialPanel;
+    [SerializeField] private Text tutorialTitleText;
+    [SerializeField] private Image tutorialScreenshotImage;
+    [SerializeField] private Text tutorialPlaceholderHintText;
+    [SerializeField] private Text tutorialDescriptionText;
+    [SerializeField] private Button tutorialNextButton;
+    [SerializeField] private Button tutorialCloseButton;
+    [SerializeField] private Button[] tutorialPageButtons = new Button[3];
+    private int currentTutorialPageIndex = 0;
+    private bool isTutorialOpen = false;
+
     [SerializeField] private Image[] heartIconImages = new Image[3];
     [SerializeField] private Image endGameTitleLightImage;
     [SerializeField] private Image endGameTitleBannerImage;
@@ -203,7 +237,7 @@ public class ConsciousnessManager : MonoBehaviour
     public float CriticalThreshold => criticalThreshold;
     public int CurrentLives => currentLives;
     public bool IsGameEnded => isGameEnded;
-    public bool IsGamePaused => isGamePausedByHud;
+    public bool IsGamePaused => isGamePausedByHud || isTutorialOpen;
     public int CurrentLevel => Mathf.Clamp(currentLevel, 1, 3);
 
     private void AutoBindUISpritesInEditor()
@@ -293,6 +327,24 @@ public class ConsciousnessManager : MonoBehaviour
             settingsMusicFillSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/BAR MUSIC.png");
         if (settingsCloseBtnSprite == null)
             settingsCloseBtnSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/TETOT.png");
+
+        if (tutorialPanelBgSprite == null)
+        {
+            tutorialPanelBgSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/CANVAS TUTORIAL.png");
+            if (tutorialPanelBgSprite == null)
+                tutorialPanelBgSprite = settingsPanelBgSprite;
+        }
+
+        if (tutorialPageNumberSprites == null || tutorialPageNumberSprites.Length != 3)
+            tutorialPageNumberSprites = new Sprite[3];
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (tutorialPageNumberSprites[i] == null)
+            {
+                tutorialPageNumberSprites[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Asset fix/Button dan UI/Main Menu Button/UI Level/{i + 1}.png");
+            }
+        }
 #endif
         PhoneUIHelper.SetCustomDefaultFont(customGameFont, customGameTmpFont);
     }
@@ -467,6 +519,17 @@ public class ConsciousnessManager : MonoBehaviour
         isGamePausedByHud = false;
         if (pauseSettingsPanel != null)
             pauseSettingsPanel.SetActive(false);
+
+        EnsureTutorialPanelBuilt();
+        if (showTutorialOnLevel1Start && CurrentLevel == 1)
+        {
+            OpenTutorialPanel(0);
+        }
+        else if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(false);
+            isTutorialOpen = false;
+        }
 
         BindEndScreenButtons();
         BindPauseSettingsPanelButtons();
@@ -733,6 +796,9 @@ public class ConsciousnessManager : MonoBehaviour
                 endGameTitleLightImage.gameObject.SetActive(true);
                 endGameTitleLightImage.sprite = targetLight;
             }
+            // Pastikan RGB selalu putih (1, 1, 1) agar warna asli LIGHT_WIN.png (kuning) dan LIGHT.png (merah) keluar murni, sambil tetap mempertahankan nilai Alpha yang diatur di Inspector!
+            float currentAlpha = endGameTitleLightImage.color.a > 0.01f ? endGameTitleLightImage.color.a : 0.50f;
+            endGameTitleLightImage.color = new Color(1f, 1f, 1f, currentAlpha);
         }
 
         if (endGameTitleBannerImage != null)
@@ -1568,6 +1634,10 @@ public class ConsciousnessManager : MonoBehaviour
                     endGameTitleLightImage.color = new Color(1f, 1f, 1f, 0.50f);
                 }
 
+                // Pastikan RGB selalu putih (1, 1, 1) dengan Alpha yang diatur user (default 0.50f)
+                float lightAlpha = endGameTitleLightImage.color.a > 0.01f ? endGameTitleLightImage.color.a : 0.50f;
+                endGameTitleLightImage.color = new Color(1f, 1f, 1f, lightAlpha);
+
                 if (endGameTitleLightImage.sprite == null && winLightGlowSprite != null)
                 {
                     endGameTitleLightImage.sprite = winLightGlowSprite;
@@ -1647,12 +1717,18 @@ public class ConsciousnessManager : MonoBehaviour
             ConfigureEndScreenButtons(isWin: true);
         }
         EnsurePauseSettingsPanelBuilt();
+        EnsureTutorialPanelBuilt();
         PhoneUIHelper.ApplyProvidedFontToAllSceneTexts(customGameFont, customGameTmpFont);
     }
 
     public void ToggleHudPause()
     {
         if (isGameEnded) return;
+        if (isTutorialOpen)
+        {
+            CloseTutorialPanel();
+            return;
+        }
 
         SetGamePausedState(!isGamePausedByHud);
     }
@@ -1667,8 +1743,9 @@ public class ConsciousnessManager : MonoBehaviour
         if (isGameEnded) paused = false;
 
         isGamePausedByHud = paused;
-        Time.timeScale = isGamePausedByHud ? 0f : 1f;
-        GameplayAudioManager.SetGameplayAudioPaused(isGamePausedByHud);
+        bool shouldFreezeTime = isGamePausedByHud || isTutorialOpen;
+        Time.timeScale = shouldFreezeTime ? 0f : 1f;
+        GameplayAudioManager.SetGameplayAudioPaused(shouldFreezeTime);
 
         if (pauseHudButtonImage != null)
         {
@@ -1916,6 +1993,400 @@ public class ConsciousnessManager : MonoBehaviour
         {
             pauseTryAgainButton.onClick.RemoveAllListeners();
             pauseTryAgainButton.onClick.AddListener(RestartLevel);
+        }
+    }
+
+    /// <summary>
+    /// Membangun TutorialPanel (3 Halaman: 1. Kontrol Setir Kiri, 2. Kontrol HP Kanan, 3. Informasi Bar HUD)
+    /// menggunakan background hijau bergaris putih (CANVAS TUTORIAL.png), tombol silang merah (TETOT.png),
+    /// 3 tombol angka halaman (1.png, 2.png, 3.png) untuk balik/pindah halaman, dan tombol NEXT.png.
+    /// Semua objek langsung ada di Hierarchy GameplayHUD_Canvas -> TutorialPanel sehingga bebas diatur posisinya oleh user!
+    /// </summary>
+    private void EnsureTutorialPanelBuilt()
+    {
+        if (tutorialPanel == null)
+        {
+            Transform existing = transform.Find("TutorialPanel");
+            if (existing != null) tutorialPanel = existing.gameObject;
+        }
+
+        bool isNewlyCreated = false;
+        if (tutorialPanel == null)
+        {
+            GameObject panelGo = new GameObject("TutorialPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            panelGo.transform.SetParent(transform, false);
+            RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRt.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRt.pivot = new Vector2(0.5f, 0.5f);
+            panelRt.anchoredPosition = new Vector2(0f, 0f);
+            panelRt.sizeDelta = new Vector2(1180f, 650f);
+
+            Image panelImg = panelGo.GetComponent<Image>();
+            Sprite bgSpr = tutorialPanelBgSprite != null ? tutorialPanelBgSprite : settingsPanelBgSprite;
+            if (bgSpr != null)
+            {
+                panelImg.sprite = bgSpr;
+                panelImg.color = Color.white;
+            }
+            else
+            {
+                panelImg.color = new Color(0.12f, 0.45f, 0.40f, 0.96f);
+            }
+            panelImg.raycastTarget = true;
+
+            tutorialPanel = panelGo;
+            isNewlyCreated = true;
+        }
+        else
+        {
+            Image panelImg = tutorialPanel.GetComponent<Image>();
+            if (panelImg != null && panelImg.sprite == null && tutorialPanelBgSprite != null)
+            {
+                panelImg.sprite = tutorialPanelBgSprite;
+                panelImg.color = Color.white;
+            }
+        }
+
+        Transform panelTf = tutorialPanel.transform;
+
+        // 1. Judul Halaman Tutorial di Bagian Atas
+        Transform titleTf = panelTf.Find("Tutorial_Title");
+        if (titleTf == null)
+        {
+            tutorialTitleText = PhoneUIHelper.CreateText(
+                "Tutorial_Title",
+                panelTf,
+                "1. KONTROL SETIR (AREA KIRI)",
+                new Color(1f, 0.96f, 0.72f, 1f),
+                new Vector2(0.10f, 0.81f),
+                new Vector2(0.88f, 0.92f),
+                TextAnchor.MiddleCenter,
+                46,
+                FontStyle.Bold
+            );
+        }
+        else
+        {
+            tutorialTitleText = titleTf.GetComponent<Text>();
+        }
+
+        // 2. Kotak Tengah untuk Screenshot (Tutorial_Screenshot_Box -> Tutorial_Screenshot_Image)
+        Transform scBoxTf = panelTf.Find("Tutorial_Screenshot_Box");
+        if (scBoxTf == null)
+        {
+            RectTransform boxRt = PhoneUIHelper.CreatePanel(
+                "Tutorial_Screenshot_Box",
+                panelTf,
+                new Color(0.05f, 0.16f, 0.15f, 0.55f),
+                new Vector2(0.12f, 0.36f),
+                new Vector2(0.88f, 0.79f)
+            );
+            boxRt.GetComponent<Image>().raycastTarget = false;
+            scBoxTf = boxRt;
+        }
+
+        Transform scImgTf = scBoxTf.Find("Tutorial_Screenshot_Image");
+        if (scImgTf == null)
+        {
+            RectTransform imgRt = PhoneUIHelper.CreatePanel(
+                "Tutorial_Screenshot_Image",
+                scBoxTf,
+                Color.white,
+                new Vector2(0.02f, 0.04f),
+                new Vector2(0.98f, 0.96f)
+            );
+            tutorialScreenshotImage = imgRt.GetComponent<Image>();
+            tutorialScreenshotImage.preserveAspect = true;
+            tutorialScreenshotImage.raycastTarget = false;
+            scImgTf = imgRt;
+        }
+        else
+        {
+            tutorialScreenshotImage = scImgTf.GetComponent<Image>();
+        }
+
+        Transform hintTf = scBoxTf.Find("Screenshot_Placeholder_Hint");
+        if (hintTf == null)
+        {
+            tutorialPlaceholderHintText = PhoneUIHelper.CreateText(
+                "Screenshot_Placeholder_Hint",
+                scBoxTf,
+                "[ Slot Screenshot Tutorial ]\nMasukkan gambar di Inspector GameplayHUD_Canvas -> Tutorial Slide Screenshots",
+                new Color(0.85f, 0.95f, 0.92f, 0.85f),
+                new Vector2(0.06f, 0.15f),
+                new Vector2(0.94f, 0.85f),
+                TextAnchor.MiddleCenter,
+                28,
+                FontStyle.Normal
+            );
+        }
+        else
+        {
+            tutorialPlaceholderHintText = hintTf.GetComponent<Text>();
+        }
+
+        // 3. Teks Penjelasan di Bawah Kotak Screenshot
+        Transform descTf = panelTf.Find("Tutorial_Description");
+        if (descTf == null)
+        {
+            tutorialDescriptionText = PhoneUIHelper.CreateText(
+                "Tutorial_Description",
+                panelTf,
+                tutorialSlideDescriptions != null && tutorialSlideDescriptions.Length > 0 ? tutorialSlideDescriptions[0] : "",
+                Color.white,
+                new Vector2(0.10f, 0.19f),
+                new Vector2(0.90f, 0.34f),
+                TextAnchor.MiddleCenter,
+                30,
+                FontStyle.Normal
+            );
+        }
+        else
+        {
+            tutorialDescriptionText = descTf.GetComponent<Text>();
+        }
+
+        // 4. Tombol Close / Skip di Pojok Kanan Atas (TETOT.png)
+        Transform closeTf = panelTf.Find("Tutorial_Close_Button");
+        if (closeTf == null)
+        {
+            GameObject closeGo = new GameObject("Tutorial_Close_Button", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            closeGo.transform.SetParent(panelTf, false);
+            RectTransform closeRt = closeGo.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(0.5f, 0.5f);
+            closeRt.anchorMax = new Vector2(0.5f, 0.5f);
+            closeRt.pivot = new Vector2(0.5f, 0.5f);
+            closeRt.anchoredPosition = new Vector2(540f, 255f);
+            closeRt.sizeDelta = new Vector2(100f, 100f);
+
+            Image closeImg = closeGo.GetComponent<Image>();
+            if (settingsCloseBtnSprite != null) closeImg.sprite = settingsCloseBtnSprite;
+            closeImg.color = Color.white;
+            closeImg.preserveAspect = true;
+            closeImg.raycastTarget = true;
+
+            tutorialCloseButton = closeGo.GetComponent<Button>();
+            tutorialCloseButton.targetGraphic = closeImg;
+            ApplySubtleInteractiveColorTint(tutorialCloseButton);
+        }
+        else
+        {
+            tutorialCloseButton = closeTf.GetComponent<Button>();
+            ApplySubtleInteractiveColorTint(tutorialCloseButton);
+        }
+
+        // 5. Tombol Angka Halaman [ 1 ] [ 2 ] [ 3 ] di Kiri Bawah (Bisa diklik untuk balik ke halaman sebelumnya!)
+        if (tutorialPageButtons == null || tutorialPageButtons.Length != 3)
+            tutorialPageButtons = new Button[3];
+
+        for (int i = 0; i < 3; i++)
+        {
+            string pageBtnName = $"Tutorial_Page_{i + 1}_Button";
+            Transform pTf = panelTf.Find(pageBtnName);
+            if (pTf == null)
+            {
+                GameObject pGo = new GameObject(pageBtnName, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+                pGo.transform.SetParent(panelTf, false);
+                RectTransform pRt = pGo.GetComponent<RectTransform>();
+                pRt.anchorMin = new Vector2(0.5f, 0.5f);
+                pRt.anchorMax = new Vector2(0.5f, 0.5f);
+                pRt.pivot = new Vector2(0.5f, 0.5f);
+                pRt.anchoredPosition = new Vector2(-360f + (i * 92f), -245f);
+                pRt.sizeDelta = new Vector2(74f, 74f);
+
+                Image pImg = pGo.GetComponent<Image>();
+                if (tutorialPageNumberSprites != null && i < tutorialPageNumberSprites.Length && tutorialPageNumberSprites[i] != null)
+                {
+                    pImg.sprite = tutorialPageNumberSprites[i];
+                }
+                pImg.color = Color.white;
+                pImg.preserveAspect = true;
+                pImg.raycastTarget = true;
+
+                tutorialPageButtons[i] = pGo.GetComponent<Button>();
+                tutorialPageButtons[i].targetGraphic = pImg;
+                ApplySubtleInteractiveColorTint(tutorialPageButtons[i]);
+            }
+            else
+            {
+                tutorialPageButtons[i] = pTf.GetComponent<Button>();
+                Image pImg = pTf.GetComponent<Image>();
+                if (pImg != null && pImg.sprite == null && tutorialPageNumberSprites != null && i < tutorialPageNumberSprites.Length)
+                {
+                    pImg.sprite = tutorialPageNumberSprites[i];
+                }
+                ApplySubtleInteractiveColorTint(tutorialPageButtons[i]);
+            }
+        }
+
+        // 6. Tombol [ NEXT ] di Kanan Bawah (NEXT.png)
+        Transform nextTf = panelTf.Find("Tutorial_Next_Button");
+        if (nextTf == null)
+        {
+            GameObject nextGo = new GameObject("Tutorial_Next_Button", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            nextGo.transform.SetParent(panelTf, false);
+            RectTransform nextRt = nextGo.GetComponent<RectTransform>();
+            nextRt.anchorMin = new Vector2(0.5f, 0.5f);
+            nextRt.anchorMax = new Vector2(0.5f, 0.5f);
+            nextRt.pivot = new Vector2(0.5f, 0.5f);
+            nextRt.anchoredPosition = new Vector2(310f, -245f);
+            nextRt.sizeDelta = new Vector2(240f, 78f);
+
+            tutorialNextButton = nextGo.GetComponent<Button>();
+            tutorialNextButton.targetGraphic = nextGo.GetComponent<Image>();
+            ApplySpriteSwapToButton(tutorialNextButton, null, btnNextLevelNormalSprite, btnNextLevelHoverSprite, "NEXT");
+        }
+        else
+        {
+            tutorialNextButton = nextTf.GetComponent<Button>();
+            ApplySpriteSwapToButton(tutorialNextButton, null, btnNextLevelNormalSprite, btnNextLevelHoverSprite, "NEXT");
+        }
+
+        BindTutorialPanelButtons();
+        RefreshTutorialSlideContent();
+
+        if (isNewlyCreated && !isTutorialOpen)
+        {
+            tutorialPanel.SetActive(false);
+        }
+    }
+
+    private void BindTutorialPanelButtons()
+    {
+        if (tutorialCloseButton != null)
+        {
+            tutorialCloseButton.onClick.RemoveAllListeners();
+            tutorialCloseButton.onClick.AddListener(CloseTutorialPanel);
+        }
+
+        if (tutorialNextButton != null)
+        {
+            tutorialNextButton.onClick.RemoveAllListeners();
+            tutorialNextButton.onClick.AddListener(NextTutorialPageOrClose);
+        }
+
+        if (tutorialPageButtons != null)
+        {
+            for (int i = 0; i < tutorialPageButtons.Length; i++)
+            {
+                int pageIdx = i;
+                if (tutorialPageButtons[i] != null)
+                {
+                    tutorialPageButtons[i].onClick.RemoveAllListeners();
+                    tutorialPageButtons[i].onClick.AddListener(() => ShowTutorialPage(pageIdx));
+                }
+            }
+        }
+    }
+
+    public void OpenTutorialPanel(int startPageIndex = 0)
+    {
+        EnsureTutorialPanelBuilt();
+        if (tutorialPanel == null) return;
+
+        isTutorialOpen = true;
+        currentTutorialPageIndex = Mathf.Clamp(startPageIndex, 0, 2);
+        tutorialPanel.SetActive(true);
+        tutorialPanel.transform.SetAsLastSibling();
+
+        RefreshTutorialSlideContent();
+
+        Time.timeScale = 0f;
+        GameplayAudioManager.SetGameplayAudioPaused(true);
+    }
+
+    public void CloseTutorialPanel()
+    {
+        isTutorialOpen = false;
+        if (tutorialPanel != null)
+        {
+            tutorialPanel.SetActive(false);
+        }
+
+        bool stillPaused = isGamePausedByHud;
+        Time.timeScale = stillPaused ? 0f : 1f;
+        GameplayAudioManager.SetGameplayAudioPaused(stillPaused);
+    }
+
+    public void ShowTutorialPage(int pageIndex)
+    {
+        currentTutorialPageIndex = Mathf.Clamp(pageIndex, 0, 2);
+        GameplayAudioManager.PlayPhoneTap();
+        RefreshTutorialSlideContent();
+    }
+
+    public void NextTutorialPageOrClose()
+    {
+        GameplayAudioManager.PlayPhoneTap();
+        if (currentTutorialPageIndex < 2)
+        {
+            currentTutorialPageIndex++;
+            RefreshTutorialSlideContent();
+        }
+        else
+        {
+            // Jika sudah di halaman ke-3 dan klik Next -> langsung tutup Tutorial & mulai main!
+            CloseTutorialPanel();
+        }
+    }
+
+    private void RefreshTutorialSlideContent()
+    {
+        int idx = Mathf.Clamp(currentTutorialPageIndex, 0, 2);
+
+        if (tutorialTitleText != null && tutorialSlideTitles != null && idx < tutorialSlideTitles.Length)
+        {
+            tutorialTitleText.text = tutorialSlideTitles[idx];
+        }
+
+        if (tutorialDescriptionText != null && tutorialSlideDescriptions != null && idx < tutorialSlideDescriptions.Length)
+        {
+            tutorialDescriptionText.text = tutorialSlideDescriptions[idx];
+        }
+
+        Sprite slideSprite = (tutorialSlideScreenshots != null && idx < tutorialSlideScreenshots.Length)
+            ? tutorialSlideScreenshots[idx]
+            : null;
+
+        if (tutorialScreenshotImage != null)
+        {
+            if (slideSprite != null)
+            {
+                tutorialScreenshotImage.gameObject.SetActive(true);
+                tutorialScreenshotImage.sprite = slideSprite;
+                tutorialScreenshotImage.color = Color.white;
+            }
+            else
+            {
+                tutorialScreenshotImage.sprite = null;
+                tutorialScreenshotImage.color = new Color(1f, 1f, 1f, 0f);
+            }
+        }
+
+        if (tutorialPlaceholderHintText != null)
+        {
+            tutorialPlaceholderHintText.gameObject.SetActive(slideSprite == null);
+            if (slideSprite == null)
+            {
+                tutorialPlaceholderHintText.text = $"[ Slot Screenshot Halaman {idx + 1} / 3 ]\nMasukkan gambar di Inspector GameplayHUD_Canvas -> Tutorial Slide Screenshots -> Element {idx}";
+            }
+        }
+
+        // Highlight tombol angka halaman yang sedang aktif (terang 100% & sedikit lebih besar), halaman lain agak redup (55%)
+        if (tutorialPageButtons != null)
+        {
+            for (int i = 0; i < tutorialPageButtons.Length; i++)
+            {
+                if (tutorialPageButtons[i] == null) continue;
+                bool isCurrent = (i == idx);
+                Image img = tutorialPageButtons[i].GetComponent<Image>();
+                if (img != null)
+                {
+                    img.color = isCurrent ? Color.white : new Color(0.65f, 0.78f, 0.75f, 0.58f);
+                }
+                tutorialPageButtons[i].transform.localScale = isCurrent ? new Vector3(1.12f, 1.12f, 1f) : Vector3.one;
+            }
         }
     }
 

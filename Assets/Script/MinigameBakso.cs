@@ -334,34 +334,12 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
     /// </summary>
     private Sprite GetEffectiveBowlSprite(Sprite sourceAsset, ref Sprite runtimeCroppedCache, Rect tightPixelRect, Vector2 pivot)
     {
-        if (sourceAsset == null) return null;
-        if (!Application.isPlaying) return sourceAsset;
-
-        if (runtimeCroppedCache != null) return runtimeCroppedCache;
-
-        Texture2D tex = sourceAsset.texture;
-        if (tex != null &&
-            tex.width >= tightPixelRect.xMax &&
-            tex.height >= tightPixelRect.yMax &&
-            sourceAsset.rect.width > tightPixelRect.width * 1.4f)
-        {
-            runtimeCroppedCache = Sprite.Create(tex, tightPixelRect, pivot, 100f);
-            runtimeCroppedCache.name = sourceAsset.name + "_Tight";
-            return runtimeCroppedCache;
-        }
-
         return sourceAsset;
     }
 
     private Sprite GetEffectiveBaksoSprite()
     {
-        // Tak berjudul58_20261127123934.png (1080x1920) -> area bakso di tengah: x=290, y=760, w=500, h=450
-        return GetEffectiveBowlSprite(
-            fallingBaksoSprite,
-            ref croppedFallingBaksoSprite,
-            new Rect(290f, 760f, 500f, 450f),
-            new Vector2(0.5f, 0.5f)
-        );
+        return fallingBaksoSprite;
     }
 
     private void OnValidate()
@@ -501,7 +479,7 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
         {
             bowlImg.sprite = targetBowlSprite;
             bowlImg.color = Color.white;
-            bowlImg.preserveAspect = true;
+            bowlImg.type = Image.Type.Simple;
 
             Transform lbl = bowlRect.Find("Mangkok_Label");
             if (lbl != null)
@@ -716,6 +694,23 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
     {
         float catchTargetNormY = hasCachedCustomBowlY ? cachedCustomBowlNormalizedY : 0.14f;
 
+        // Hitung lebar & tinggi area tangkapan secara proporsional mengikuti ukuran Mangkok_Player yang diatur user di Hierarchy!
+        float catchHalfWidthNorm = 0.18f;
+        float catchHalfHeightNorm = 0.12f;
+        if (bowlRect != null && playAreaRect != null)
+        {
+            Rect area = playAreaRect.rect;
+            if (area.width > 1f && area.height > 1f)
+            {
+                float effectiveBowlW = bowlRect.rect.width * Mathf.Abs(bowlRect.localScale.x);
+                float effectiveBowlH = bowlRect.rect.height * Mathf.Abs(bowlRect.localScale.y);
+                if (effectiveBowlW > 1f)
+                    catchHalfWidthNorm = Mathf.Clamp((effectiveBowlW / area.width) * 0.55f, 0.12f, 0.45f);
+                if (effectiveBowlH > 1f)
+                    catchHalfHeightNorm = Mathf.Clamp((effectiveBowlH / area.height) * 0.45f, 0.08f, 0.35f);
+            }
+        }
+
         for (int i = activeBaksos.Count - 1; i >= 0; i--)
         {
             FallingBakso item = activeBaksos[i];
@@ -729,8 +724,8 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
             PositionItemInPlayArea(item.rect, item.normalizedPos);
 
             // Deteksi tangkapan mangkok
-            bool overlapX = Mathf.Abs(item.normalizedPos.x - bowlNormalizedX) <= 0.18f;
-            bool overlapY = Mathf.Abs(item.normalizedPos.y - catchTargetNormY) <= 0.12f;
+            bool overlapX = Mathf.Abs(item.normalizedPos.x - bowlNormalizedX) <= catchHalfWidthNorm;
+            bool overlapY = Mathf.Abs(item.normalizedPos.y - catchTargetNormY) <= catchHalfHeightNorm;
 
             if (overlapX && overlapY)
             {

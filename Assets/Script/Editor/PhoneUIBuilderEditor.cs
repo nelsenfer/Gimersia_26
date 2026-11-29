@@ -79,7 +79,7 @@ public static class PhoneUIBuilderEditor
             if (string.IsNullOrEmpty(path)) continue;
 
             TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            if (importer != null && (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode == SpriteImportMode.None))
+            if (importer != null && (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single))
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
