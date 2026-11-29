@@ -246,8 +246,17 @@ public class GameplayAudioManager : MonoBehaviour
             npcEngineLoopClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/NPCEngine.mp3");
         if (campaignNpcAudioClip == null)
             campaignNpcAudioClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Reveille Loud FAST [Alarm ringtone for mobiles].wav");
-        if (pirateShipNpcAudioClip == null)
+        AudioClip classicalGladiators = AssetDatabase.LoadAssetAtPath<AudioClip>(
+            "Assets/Audio/SFX/Classicals.de - Fucik, Julius - Entry of the Gladiators, Op.68 - Arranged by standard classic.mp3"
+        );
+        if (classicalGladiators != null)
+        {
+            pirateShipNpcAudioClip = classicalGladiators;
+        }
+        else if (pirateShipNpcAudioClip == null)
+        {
             pirateShipNpcAudioClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/pirate with radio full video.mp3");
+        }
         if (specialTrollNpcAudioClip == null || specialTrollNpcAudioClip == npcEngineLoopClip)
         {
             AudioClip tereret = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/tereret_Copy.mp3");
