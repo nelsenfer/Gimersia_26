@@ -1704,11 +1704,7 @@ MonoBehaviour:
   background: {fileID: 1326092332}
   menuPole: {fileID: 1694836917}
   gameTitle: {fileID: 1413634986}
-<<<<<<< HEAD
-  levelBackground: {fileID: 682520191}
-=======
   levelBackground: {fileID: 474098804}
->>>>>>> almer
   levelPanel: {fileID: 845975623}
   settingsPanel: {fileID: 1085907083}
   masterVolumeSlider: {fileID: 0}
@@ -1947,11 +1943,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 548365425}
   m_CullTransparentMesh: 1
-<<<<<<< HEAD
---- !u!1 &682520191
-=======
 --- !u!1 &678715091
->>>>>>> almer
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1959,56 +1951,28 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-<<<<<<< HEAD
-  - component: {fileID: 682520192}
-  - component: {fileID: 682520194}
-  - component: {fileID: 682520193}
-  m_Layer: 5
-  m_Name: levelbackground
-=======
   - component: {fileID: 678715092}
   - component: {fileID: 678715094}
   - component: {fileID: 678715093}
   m_Layer: 5
   m_Name: DarkFog
->>>>>>> almer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-<<<<<<< HEAD
-  m_IsActive: 0
---- !u!224 &682520192
-=======
   m_IsActive: 1
 --- !u!224 &678715092
->>>>>>> almer
 RectTransform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-<<<<<<< HEAD
-  m_GameObject: {fileID: 682520191}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-=======
   m_GameObject: {fileID: 678715091}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
->>>>>>> almer
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-<<<<<<< HEAD
-  m_Father: {fileID: 1959128418}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 129, y: -20}
-  m_SizeDelta: {x: 3839.9998, y: 2160}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &682520193
-=======
   m_Father: {fileID: 467973545}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -2017,39 +1981,26 @@ RectTransform:
   m_SizeDelta: {x: 300, y: 300}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &678715093
->>>>>>> almer
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-<<<<<<< HEAD
-  m_GameObject: {fileID: 682520191}
-=======
   m_GameObject: {fileID: 678715091}
->>>>>>> almer
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-<<<<<<< HEAD
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-=======
   m_Color: {r: 0.21960786, g: 0.21960786, b: 0.21960786, a: 1}
->>>>>>> almer
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-<<<<<<< HEAD
-  m_Sprite: {fileID: 21300000, guid: feab20821e6fec04e992b8d525f6accc, type: 3}
-=======
   m_Sprite: {fileID: 21300000, guid: c2a7eb439dbbaea4b930a4f82f43ff56, type: 3}
->>>>>>> almer
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2059,21 +2010,13 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
-<<<<<<< HEAD
---- !u!222 &682520194
-=======
 --- !u!222 &678715094
->>>>>>> almer
 CanvasRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-<<<<<<< HEAD
-  m_GameObject: {fileID: 682520191}
-=======
   m_GameObject: {fileID: 678715091}
->>>>>>> almer
   m_CullTransparentMesh: 1
 --- !u!1 &686835175
 GameObject:
