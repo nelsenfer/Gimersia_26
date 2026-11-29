@@ -186,6 +186,9 @@ public class Phone3DController : MonoBehaviour
     private void CheckFocusInput()
     {
         if (Mouse.current == null) return;
+        if (Time.timeScale <= 0.001f) return;
+        if (ConsciousnessManager.Instance != null && (ConsciousnessManager.Instance.IsGameEnded || ConsciousnessManager.Instance.IsGamePaused))
+            return;
 
         if (useRightClickToggle)
         {

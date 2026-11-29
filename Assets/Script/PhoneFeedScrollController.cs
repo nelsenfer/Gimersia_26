@@ -131,6 +131,7 @@ public class PhoneFeedScrollController : MonoBehaviour
     public bool IsUnlocked => isUnlocked;
     public bool IsReelBuffering => isReelBuffering;
     public float PhoneIdleTimer => phoneIdleTimer;
+    public bool IsWifeChatActiveOrOpen => wifeChatEvent != null && wifeChatEvent.IsEventActive;
 
     /// <summary>
     /// True HANYA jika HP sudah terbuka, tidak sedang Loading/Buffering, tidak tertutup iklan,
@@ -211,10 +212,17 @@ public class PhoneFeedScrollController : MonoBehaviour
             if (t != null) fypOverlayImage = t.GetComponent<Image>();
         }
 
-#if UNITY_EDITOR
-        if (fypOverlaySprite == null)
+        // Jika user sudah memasukkan sprite secara manual ke komponen Image di Hierarchy, simpan & kunci agar tidak tertimpa!
+        if (fypOverlayImage != null && fypOverlayImage.sprite != null && !string.IsNullOrEmpty(fypOverlayImage.sprite.name))
         {
-            fypOverlaySprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Ingame/UI.png");
+            fypOverlaySprite = fypOverlayImage.sprite;
+        }
+
+#if UNITY_EDITOR
+        Sprite assetFypSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Ingame/UI.png");
+        if (assetFypSprite != null && (fypOverlaySprite == null || string.IsNullOrEmpty(fypOverlaySprite.name)))
+        {
+            fypOverlaySprite = assetFypSprite;
         }
         if (fypOverlayTexture == null)
         {
@@ -402,6 +410,7 @@ public class PhoneFeedScrollController : MonoBehaviour
 
     private void EnsureFypOverlayBuilt()
     {
+        bool createdNew = false;
         if (fypOverlayImage == null)
         {
             Transform existing = transform.Find("FYP_UI_Overlay");
@@ -421,31 +430,56 @@ public class PhoneFeedScrollController : MonoBehaviour
                 Vector2.one
             );
             fypOverlayImage = overlayRt.GetComponent<Image>();
+            createdNew = true;
         }
 
-        Sprite resolvedSprite = ResolveFypOverlaySprite();
-        if (resolvedSprite != null)
+        // Jika user sudah memasang Sprite langsung di komponen Image pada Hierarchy, prioritaskan & kunci sprite tersebut!
+        if (fypOverlayImage.sprite != null && !string.IsNullOrEmpty(fypOverlayImage.sprite.name))
         {
-            fypOverlayImage.sprite = resolvedSprite;
+            fypOverlaySprite = fypOverlayImage.sprite;
             fypOverlayImage.color = Color.white;
         }
         else
         {
-            // Jika sprite belum dimuat, buat transparan agar tidak menutupi layar dengan kotak putih
-            fypOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+            Sprite resolvedSprite = ResolveFypOverlaySprite();
+            if (resolvedSprite != null)
+            {
+                fypOverlayImage.sprite = resolvedSprite;
+                fypOverlayImage.color = Color.white;
+            }
+            else if (createdNew)
+            {
+                // Jika baru dibuat dan sprite belum dimuat, buat transparan agar tidak menutupi layar dengan kotak putih
+                fypOverlayImage.color = new Color(1f, 1f, 1f, 0f);
+            }
         }
 
         fypOverlayImage.raycastTarget = false;
-        fypOverlayImage.preserveAspect = false;
+        if (createdNew)
+        {
+            fypOverlayImage.preserveAspect = false;
+        }
         fypOverlayImage.transform.SetAsLastSibling();
     }
 
     private Sprite ResolveFypOverlaySprite()
     {
+        if (fypOverlaySprite != null && !string.IsNullOrEmpty(fypOverlaySprite.name))
+            return fypOverlaySprite;
+
+#if UNITY_EDITOR
+        Sprite editorAssetSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/Ingame/UI.png");
+        if (editorAssetSprite != null)
+        {
+            fypOverlaySprite = editorAssetSprite;
+            return fypOverlaySprite;
+        }
+#endif
+
         if (fypOverlaySprite != null)
             return fypOverlaySprite;
 
-        if (fypOverlayTexture != null)
+        if (fypOverlayTexture != null && Application.isPlaying)
         {
             fypOverlaySprite = Sprite.Create(
                 fypOverlayTexture,
@@ -1108,9 +1142,10 @@ public class PhoneFeedScrollController : MonoBehaviour
     {
         if (!isUnlocked) return false;
         if (isReelBuffering) return false;
+        if (Time.timeScale <= 0.001f) return false;
         if (adPopupManager != null && adPopupManager.HasActiveAds) return false;
         if (wifeChatEvent != null && wifeChatEvent.IsChatWindowOpen) return false;
-        if (ConsciousnessManager.Instance != null && ConsciousnessManager.Instance.IsGameEnded) return false;
+        if (ConsciousnessManager.Instance != null && (ConsciousnessManager.Instance.IsGameEnded || ConsciousnessManager.Instance.IsGamePaused)) return false;
         return true;
     }
 

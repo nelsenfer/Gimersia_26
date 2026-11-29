@@ -22,6 +22,9 @@ public static class PhoneUIBuilderEditor
         PhoneFeedScrollController phoneScreen = Object.FindFirstObjectByType<PhoneFeedScrollController>();
         if (phoneScreen == null) return;
 
+        // Pastikan semua PNG di folder Assets/Sprite/ sudah berformat Sprite (2D and UI) TERLEBIH DAHULU sebelum AutoBind
+        EnsureAllUISpriteAssetsConfigured();
+
         // Jika benar-benar masih kosong belum ada child sama sekali, baru buatkan pertama kali
         if (phoneScreen.transform.childCount == 0)
         {
@@ -38,9 +41,6 @@ public static class PhoneUIBuilderEditor
             phoneScreen.EnsureMinigameHierarchyBuilt();
             EditorUtility.SetDirty(phoneScreen);
         }
-
-        // Pastikan semua PNG di folder Assets/Sprite/ dan Assets/Asset fix/Button dan UI/ berformat Sprite (2D and UI)
-        EnsureAllUISpriteAssetsConfigured();
 
         // Pastikan GameplayHUD_Canvas & ConsciousnessManager juga ada di Scene & memakai sprite UI terbaru
         EnsureConsciousnessHUDExists();

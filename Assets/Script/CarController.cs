@@ -328,7 +328,12 @@ public class CarController : MonoBehaviour
 
     private bool IsGameplayInputLocked()
     {
-        return ConsciousnessManager.Instance != null && ConsciousnessManager.Instance.IsGameEnded;
+        if (ConsciousnessManager.Instance != null)
+        {
+            if (ConsciousnessManager.Instance.IsGameEnded || ConsciousnessManager.Instance.IsGamePaused)
+                return true;
+        }
+        return Time.timeScale <= 0.001f;
     }
 
     private bool IsMouseInLeftSteeringArea(Vector2 mousePos)

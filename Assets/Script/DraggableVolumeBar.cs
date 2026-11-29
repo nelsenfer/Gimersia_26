@@ -23,6 +23,25 @@ public class DraggableVolumeBar :
     private RectTransform barRect;
     private float currentVolume;
 
+    public void ConfigureBar(Image fill, string prefKey, float defaultVal = 1f)
+    {
+        fillImage = fill;
+        volumeKey = prefKey;
+        defaultVolume = defaultVal;
+
+        if (barRect == null) barRect = GetComponent<RectTransform>();
+        if (fillImage != null)
+        {
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Horizontal;
+            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fillImage.raycastTarget = false;
+
+            currentVolume = PlayerPrefs.GetFloat(volumeKey, defaultVolume);
+            SetVolume(currentVolume);
+        }
+    }
+
     private void Awake()
     {
         barRect = GetComponent<RectTransform>();
@@ -108,12 +127,24 @@ public class DraggableVolumeBar :
         // Update visual bar
         fillImage.fillAmount = currentVolume;
 
-        // Update all assigned audio sources
-        foreach (AudioSource source in audioSources)
+        // Jika bar ini mengatur SoundVolume / MasterVolume, langsung terapkan juga ke AudioListener.volume
+        // agar seluruh suara 2D & 3D (termasuk mobil NPC, mesin player, & SFX HP di GameplayScene) ikut berubah real-time!
+        if (string.IsNullOrEmpty(volumeKey) ||
+            volumeKey.IndexOf("Sound", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+            volumeKey.IndexOf("Master", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
-            if (source != null)
+            AudioListener.volume = currentVolume;
+        }
+
+        // Update all assigned audio sources
+        if (audioSources != null)
+        {
+            foreach (AudioSource source in audioSources)
             {
-                source.volume = currentVolume;
+                if (source != null)
+                {
+                    source.volume = currentVolume;
+                }
             }
         }
     }
