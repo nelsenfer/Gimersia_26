@@ -107,16 +107,52 @@ public class ConsciousnessManager : MonoBehaviour
     [SerializeField] private Sprite kmBarFillSprite;        // BAR KM.png
     [SerializeField] private Sprite pauseIdleSprite;        // PAUSE.png
     [SerializeField] private Sprite pauseHoverOrPlaySprite; // PAUSE 2.png
-    [SerializeField] private Sprite levelCompleteTitleSprite; // LEVEL COMPLETE.png
+    [SerializeField] private Sprite levelCompleteTitleSprite; // YOU WIN.png
     [SerializeField] private Sprite youLoseTitleSprite;       // YOU LOSE.png
-    [SerializeField] private Sprite btnMainMenuNormalSprite;  // BUTTON MAIN MENU.png
-    [SerializeField] private Sprite btnMainMenuHoverSprite;   // BUTTON TEKAN MAIN MENU.png
-    [SerializeField] private Sprite btnNextLevelNormalSprite; // BUTTON NEXT LEVEL.png
-    [SerializeField] private Sprite btnNextLevelHoverSprite;  // BUTTON TEKAN NEXT LEVEL.png
-    [SerializeField] private Sprite btnTryAgainNormalSprite;  // BUTTON TRY AGAIN.png
-    [SerializeField] private Sprite btnTryAgainHoverSprite;   // BUTTON TEKAN TRY AGAIN.png
+    [SerializeField] private Sprite winLightGlowSprite;       // LIGHT_WIN.png (di belakang Title saat Win)
+    [SerializeField] private Sprite loseLightGlowSprite;      // LIGHT.png (di belakang Title saat Lose)
+    [SerializeField] private Sprite btnMainMenuNormalSprite;  // QUIT.png (Tombol Main Menu / Quit)
+    [SerializeField] private Sprite btnMainMenuHoverSprite;   // QUIT.png
+    [SerializeField] private Sprite btnNextLevelNormalSprite; // NEXT.png (Tombol Next Level)
+    [SerializeField] private Sprite btnNextLevelHoverSprite;  // NEXT.png
+    [SerializeField] private Sprite btnTryAgainNormalSprite;  // TRY AGAIN.png (Tombol Try Again)
+    [SerializeField] private Sprite btnTryAgainHoverSprite;   // TRY AGAIN.png
+
+    [Header("Catatan Peringatan / Disclaimer di Tengah Bawah (Win & Lose Screen)")]
+    [Tooltip("Daftar 7 Note Umum yang muncul bergantian/acak saat Win atau Lose")]
+    [TextArea(2, 3)]
+    [SerializeField] private string[] generalDisclaimerNotes = new string[]
+    {
+        "Jangan ditiru! Mengemudi sambil bermain handphone sangat berbahaya. Ini hanya sekadar game.",
+        "Peringatan: Di dunia nyata, mengantuk saat menyetir obatnya tidur di rest area, bukan scroll Reels. Utamakan keselamatan!",
+        "Adegan ini hanya simulasi. Jangan pernah membuka HP saat berkendara demi keselamatanmu dan keluarga yang menunggu di rumah.",
+        "Ingat: Kalau di game ini nabrak masih bisa pencet 'Try Again', kalau di dunia nyata tidak bakal ada!",
+        "Jangan ditiru di dunia nyata! Kalau ngantuk di jalan itu menepi tidur sejenak, bukan malah mengerjakan soal MTK.",
+        "Kucing di Reels memang lucu, tapi keluarga di rumah jauh lebih nungguin kamu pulang dengan selamat.",
+        "Kalo tiba-tiba di jalan nemu kapal bajak laut lebih baik menepi istirahat, sepertinya kamu mulai berhalusinasi."
+    };
+
+    [Tooltip("Note Khusus ke-8 jika Kalah (Lose) saat sedang berinteraksi / mendapat Chat Istri")]
+    [TextArea(2, 3)]
+    [SerializeField] private string wifeChatLoseDisclaimerNote = "Lebih baik telat balas chat istri karena fokus nyetir, daripada nggak bisa pulang sama sekali.";
+
+    [SerializeField] private Text endGameBottomNoteText;
+
+    [Header("Asset Gambar Settings / Pause Panel (Identik dengan SettingsPanel Main Menu)")]
+    [SerializeField] private Sprite settingsPanelBgSprite;    // CANVAS SETTINGS.png
+    [SerializeField] private Sprite settingsSoundFrameSprite; // CANVAS SOUND.png
+    [SerializeField] private Sprite settingsSoundFillSprite;  // BAR SOUND.png
+    [SerializeField] private Sprite settingsMusicFrameSprite; // CANVAS MUSIC.png
+    [SerializeField] private Sprite settingsMusicFillSprite;  // BAR MUSIC.png
+    [SerializeField] private Sprite settingsCloseBtnSprite;   // TETOT.png
+
+    [SerializeField] private GameObject pauseSettingsPanel;
+    [SerializeField] private Button pauseCloseResumeButton;
+    [SerializeField] private Button pauseMainMenuButton;
+    [SerializeField] private Button pauseTryAgainButton;
 
     [SerializeField] private Image[] heartIconImages = new Image[3];
+    [SerializeField] private Image endGameTitleLightImage;
     [SerializeField] private Image endGameTitleBannerImage;
     [SerializeField] private Button pauseHudButton;
     [SerializeField] private Image pauseHudButtonImage;
@@ -167,11 +203,30 @@ public class ConsciousnessManager : MonoBehaviour
     public float CriticalThreshold => criticalThreshold;
     public int CurrentLives => currentLives;
     public bool IsGameEnded => isGameEnded;
+    public bool IsGamePaused => isGamePausedByHud;
     public int CurrentLevel => Mathf.Clamp(currentLevel, 1, 3);
 
     private void AutoBindUISpritesInEditor()
     {
 #if UNITY_EDITOR
+        // Pastikan semua PNG di folder Assets/Sprite/ui/ sudah berformat Sprite (2D and UI)
+        string[] uiFolders = new string[] { "Assets/Sprite" };
+        string[] guids = UnityEditor.AssetDatabase.FindAssets("t:Texture2D", uiFolders);
+        for (int i = 0; i < guids.Length; i++)
+        {
+            string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guids[i]);
+            if (string.IsNullOrEmpty(path)) continue;
+            UnityEditor.TextureImporter imp = UnityEditor.AssetImporter.GetAtPath(path) as UnityEditor.TextureImporter;
+            if (imp != null && (imp.textureType != UnityEditor.TextureImporterType.Sprite || imp.spriteImportMode == UnityEditor.SpriteImportMode.None))
+            {
+                imp.textureType = UnityEditor.TextureImporterType.Sprite;
+                imp.spriteImportMode = UnityEditor.SpriteImportMode.Single;
+                imp.alphaIsTransparency = true;
+                imp.mipmapEnabled = false;
+                imp.SaveAndReimport();
+            }
+        }
+
         if (customGameFont == null)
             customGameFont = UnityEditor.AssetDatabase.LoadAssetAtPath<Font>("Assets/Asset fix/font/Dimbo Regular.ttf");
         if (customGameTmpFont == null)
@@ -192,22 +247,52 @@ public class ConsciousnessManager : MonoBehaviour
         if (pauseHoverOrPlaySprite == null)
             pauseHoverOrPlaySprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/ui ingame/PAUSE 2.png");
 
-        if (levelCompleteTitleSprite == null)
-            levelCompleteTitleSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/LEVEL COMPLETE.png");
-        if (youLoseTitleSprite == null)
-            youLoseTitleSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/YOU LOSE.png");
-        if (btnMainMenuNormalSprite == null)
-            btnMainMenuNormalSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/BUTTON MAIN MENU.png");
-        if (btnMainMenuHoverSprite == null)
-            btnMainMenuHoverSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/BUTTON TEKAN MAIN MENU.png");
-        if (btnNextLevelNormalSprite == null)
-            btnNextLevelNormalSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/BUTTON NEXT LEVEL.png");
-        if (btnNextLevelHoverSprite == null)
-            btnNextLevelHoverSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/BUTTON TEKAN NEXT LEVEL.png");
-        if (btnTryAgainNormalSprite == null)
-            btnTryAgainNormalSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/BUTTON TRY AGAIN.png");
-        if (btnTryAgainHoverSprite == null)
-            btnTryAgainHoverSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/BUTTON TEKAN TRY AGAIN.png");
+        // Otomatis pasang sprite terbaru dari Assets/Sprite/ui/New folder/
+        Sprite newYouWin = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/YOU WIN.png");
+        if (newYouWin != null) levelCompleteTitleSprite = newYouWin;
+
+        Sprite newYouLose = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/YOU LOSE.png");
+        if (newYouLose != null) youLoseTitleSprite = newYouLose;
+
+        Sprite newLightWin = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/LIGHT_WIN.png");
+        if (newLightWin != null) winLightGlowSprite = newLightWin;
+
+        Sprite newLightLose = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/LIGHT.png");
+        if (newLightLose != null) loseLightGlowSprite = newLightLose;
+
+        Sprite newQuitBtn = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/QUIT.png");
+        if (newQuitBtn != null)
+        {
+            btnMainMenuNormalSprite = newQuitBtn;
+            btnMainMenuHoverSprite = newQuitBtn;
+        }
+
+        Sprite newNextBtn = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/NEXT.png");
+        if (newNextBtn != null)
+        {
+            btnNextLevelNormalSprite = newNextBtn;
+            btnNextLevelHoverSprite = newNextBtn;
+        }
+
+        Sprite newTryAgainBtn = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprite/ui/New folder/TRY AGAIN.png");
+        if (newTryAgainBtn != null)
+        {
+            btnTryAgainNormalSprite = newTryAgainBtn;
+            btnTryAgainHoverSprite = newTryAgainBtn;
+        }
+
+        if (settingsPanelBgSprite == null)
+            settingsPanelBgSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/CANVAS SETTINGS.png");
+        if (settingsSoundFrameSprite == null)
+            settingsSoundFrameSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/CANVAS SOUND.png");
+        if (settingsSoundFillSprite == null)
+            settingsSoundFillSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/BAR SOUND.png");
+        if (settingsMusicFrameSprite == null)
+            settingsMusicFrameSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/CANVAS MUSIC.png");
+        if (settingsMusicFillSprite == null)
+            settingsMusicFillSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/BAR MUSIC.png");
+        if (settingsCloseBtnSprite == null)
+            settingsCloseBtnSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Asset fix/Button dan UI/Main Menu Button/Settings/TETOT.png");
 #endif
         PhoneUIHelper.SetCustomDefaultFont(customGameFont, customGameTmpFont);
     }
@@ -379,7 +464,12 @@ public class ConsciousnessManager : MonoBehaviour
         if (endGamePanel != null)
             endGamePanel.SetActive(false);
 
+        isGamePausedByHud = false;
+        if (pauseSettingsPanel != null)
+            pauseSettingsPanel.SetActive(false);
+
         BindEndScreenButtons();
+        BindPauseSettingsPanelButtons();
         UpdateAllHUD();
     }
 
@@ -536,15 +626,8 @@ public class ConsciousnessManager : MonoBehaviour
         if (endGamePanel != null)
         {
             endGamePanel.SetActive(true);
-            if (endGameTitleBannerImage != null && youLoseTitleSprite != null)
-            {
-                endGameTitleBannerImage.gameObject.SetActive(true);
-                endGameTitleBannerImage.sprite = youLoseTitleSprite;
-                endGameTitleBannerImage.color = Color.white;
-                endGameTitleBannerImage.preserveAspect = true;
-                if (endGameTitleText != null) endGameTitleText.text = "";
-            }
-            else if (endGameTitleText != null)
+            ConfigureEndScreenButtons(isWin: false);
+            if (endGameTitleText != null && (endGameTitleBannerImage == null || youLoseTitleSprite == null))
             {
                 endGameTitleText.text = title;
                 endGameTitleText.color = new Color(1f, 0.35f, 0.35f);
@@ -553,8 +636,7 @@ public class ConsciousnessManager : MonoBehaviour
             {
                 endGameDetailText.text = $"Level {CurrentLevel}  |  {detail}\n\nSisa Jarak: {remainingDistanceKm:F2} KM";
             }
-
-            ConfigureEndScreenButtons(isWin: false);
+            UpdateBottomDisclaimerNoteUI(isWin: false);
         }
 
         Debug.LogWarning($"[GAME OVER - LEVEL {CurrentLevel}] {title} - {detail}");
@@ -571,15 +653,8 @@ public class ConsciousnessManager : MonoBehaviour
         if (endGamePanel != null)
         {
             endGamePanel.SetActive(true);
-            if (endGameTitleBannerImage != null && levelCompleteTitleSprite != null)
-            {
-                endGameTitleBannerImage.gameObject.SetActive(true);
-                endGameTitleBannerImage.sprite = levelCompleteTitleSprite;
-                endGameTitleBannerImage.color = Color.white;
-                endGameTitleBannerImage.preserveAspect = true;
-                if (endGameTitleText != null) endGameTitleText.text = "";
-            }
-            else if (endGameTitleText != null)
+            ConfigureEndScreenButtons(isWin: true);
+            if (endGameTitleText != null && (endGameTitleBannerImage == null || levelCompleteTitleSprite == null))
             {
                 endGameTitleText.text = CurrentLevel < 3
                     ? $"🏠 LEVEL {CurrentLevel} SELESAI!"
@@ -590,17 +665,86 @@ public class ConsciousnessManager : MonoBehaviour
             {
                 endGameDetailText.text = $"Level {CurrentLevel} ({startingDistanceKm:F1} KM) berhasil dilewati!\nSisa Nyawa: {currentLives}/{maxLives}";
             }
-
-            ConfigureEndScreenButtons(isWin: true);
+            UpdateBottomDisclaimerNoteUI(isWin: true);
         }
 
         Debug.Log($"<color=lime>[MENANG LEVEL {CurrentLevel}]</color> Berhasil menyelesaikan {startingDistanceKm:F1} KM!");
+    }
+
+    private void UpdateBottomDisclaimerNoteUI(bool isWin)
+    {
+        if (endGamePanel == null) return;
+        if (endGameBottomNoteText == null)
+        {
+            Transform noteT = endGamePanel.transform.Find("Bottom_DisclaimerNote");
+            if (noteT != null) endGameBottomNoteText = noteT.GetComponent<Text>();
+        }
+        if (endGameBottomNoteText == null) return;
+
+        if (phoneController == null)
+        {
+            phoneController = FindFirstObjectByType<PhoneFeedScrollController>();
+        }
+
+        // Kondisi khusus #8: Jika KALAH saat sedang interaksi dengan Chat Istri (notif muncul atau ruang chat sedang terbuka)
+        bool lostDuringWifeChat = !isWin && phoneController != null && phoneController.IsWifeChatActiveOrOpen;
+        if (lostDuringWifeChat && !string.IsNullOrEmpty(wifeChatLoseDisclaimerNote))
+        {
+            endGameBottomNoteText.text = wifeChatLoseDisclaimerNote;
+            return;
+        }
+
+        // Kondisi umum (#1 - #7): Pilih secara acak dari ke-7 note yang sudah dikoreksi user
+        if (generalDisclaimerNotes != null && generalDisclaimerNotes.Length > 0)
+        {
+            int idx = Random.Range(0, generalDisclaimerNotes.Length);
+            string chosenNote = generalDisclaimerNotes[idx];
+            if (!string.IsNullOrEmpty(chosenNote))
+            {
+                endGameBottomNoteText.text = chosenNote;
+            }
+        }
     }
 
     private void ConfigureEndScreenButtons(bool isWin)
     {
         EnsureEndScreenButtonsBuilt();
         BindEndScreenButtons();
+
+        if (endGamePanel != null)
+        {
+            if (endGameTitleLightImage == null)
+            {
+                Transform lt = endGamePanel.transform.Find("Title_LightGlow");
+                if (lt != null) endGameTitleLightImage = lt.GetComponent<Image>();
+            }
+            if (endGameTitleBannerImage == null)
+            {
+                Transform bt = endGamePanel.transform.Find("Title_BannerImage");
+                if (bt != null) endGameTitleBannerImage = bt.GetComponent<Image>();
+            }
+        }
+
+        if (endGameTitleLightImage != null)
+        {
+            Sprite targetLight = isWin ? winLightGlowSprite : loseLightGlowSprite;
+            if (targetLight != null)
+            {
+                endGameTitleLightImage.gameObject.SetActive(true);
+                endGameTitleLightImage.sprite = targetLight;
+            }
+        }
+
+        if (endGameTitleBannerImage != null)
+        {
+            Sprite targetBanner = isWin ? levelCompleteTitleSprite : youLoseTitleSprite;
+            if (targetBanner != null)
+            {
+                endGameTitleBannerImage.gameObject.SetActive(true);
+                endGameTitleBannerImage.sprite = targetBanner;
+                if (endGameTitleText != null) endGameTitleText.text = "";
+            }
+        }
 
         if (homeButton != null)
         {
@@ -650,17 +794,29 @@ public class ConsciousnessManager : MonoBehaviour
         Image btnImg = btn.GetComponent<Image>();
         if (normalSprite != null && btnImg != null)
         {
-            btnImg.sprite = normalSprite;
+            // Pastikan warna Image tombol putih murni (Color.white) agar sprite asli (seperti NEXT.png hijau) tidak tertimpa tint biru/abu dari placeholder lama!
             btnImg.color = Color.white;
             btnImg.type = Image.Type.Simple;
             btnImg.preserveAspect = true;
+            btnImg.sprite = normalSprite;
+            btn.targetGraphic = btnImg;
 
-            btn.transition = Selectable.Transition.SpriteSwap;
-            SpriteState st = btn.spriteState;
-            st.highlightedSprite = hoverAndPressedSprite != null ? hoverAndPressedSprite : normalSprite;
-            st.pressedSprite = hoverAndPressedSprite != null ? hoverAndPressedSprite : normalSprite;
-            st.selectedSprite = hoverAndPressedSprite != null ? hoverAndPressedSprite : normalSprite;
-            btn.spriteState = st;
+            bool hasDistinctHoverSprite = hoverAndPressedSprite != null && hoverAndPressedSprite != normalSprite;
+            if (hasDistinctHoverSprite)
+            {
+                btn.transition = Selectable.Transition.SpriteSwap;
+                SpriteState st = btn.spriteState;
+                st.highlightedSprite = hoverAndPressedSprite;
+                st.pressedSprite = hoverAndPressedSprite;
+                st.selectedSprite = hoverAndPressedSprite;
+                btn.spriteState = st;
+            }
+            else
+            {
+                // Jika menggunakan 1 gambar tombol (seperti QUIT.png, NEXT.png, TRY AGAIN.png),
+                // gunakan ColorTint halus: saat di-hover sedikit lebih gelap (88%), dan saat diklik sedikit lebih gelap lagi (76%)
+                ApplySubtleInteractiveColorTint(btn);
+            }
 
             if (fallbackLabel != null)
             {
@@ -668,11 +824,34 @@ public class ConsciousnessManager : MonoBehaviour
                 fallbackLabel.gameObject.SetActive(false);
             }
         }
-        else if (fallbackLabel != null)
+        else
         {
-            fallbackLabel.gameObject.SetActive(true);
-            fallbackLabel.text = fallbackText;
+            ApplySubtleInteractiveColorTint(btn);
+            if (fallbackLabel != null)
+            {
+                fallbackLabel.gameObject.SetActive(true);
+                fallbackLabel.text = fallbackText;
+            }
         }
+    }
+
+    private static void ApplySubtleInteractiveColorTint(Button btn)
+    {
+        if (btn == null) return;
+
+        Image btnImg = btn.GetComponent<Image>();
+        if (btnImg != null) btn.targetGraphic = btnImg;
+
+        btn.transition = Selectable.Transition.ColorTint;
+        ColorBlock cb = btn.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(0.88f, 0.88f, 0.88f, 1f); // Sedikit lebih gelap saat kursor di atas tombol (Hover)
+        cb.pressedColor = new Color(0.76f, 0.76f, 0.76f, 1f);     // Sedikit lebih gelap saat tombol ditekan (Click)
+        cb.selectedColor = Color.white;
+        cb.disabledColor = new Color(0.78f, 0.78f, 0.78f, 0.5f);
+        cb.colorMultiplier = 1f;
+        cb.fadeDuration = 0.08f;
+        btn.colors = cb;
     }
 
     private void StopAllGameplaySystems()
@@ -712,18 +891,23 @@ public class ConsciousnessManager : MonoBehaviour
 
     public void GoToHomeOrLevel1()
     {
+        isGamePausedByHud = false;
         ResetAllGameplaySystems();
-        // Jika ada scene MainMenu di Build Settings (index 0 dan bukan scene aktif saat ini), muat scene tersebut;
-        // jika hanya ada 1 scene di project, kembali ke Level 1.
+        pendingLevelOverride = 1;
+
+        if (Application.CanStreamedLevelBeLoaded("MainMenuScene"))
+        {
+            SceneManager.LoadScene("MainMenuScene");
+            return;
+        }
+
         int currentBuildIdx = SceneManager.GetActiveScene().buildIndex;
         if (SceneManager.sceneCountInBuildSettings > 1 && currentBuildIdx > 0)
         {
-            pendingLevelOverride = 1;
             SceneManager.LoadScene(0);
         }
         else
         {
-            pendingLevelOverride = 1;
             SceneManager.LoadScene(currentBuildIdx);
         }
     }
@@ -1038,6 +1222,8 @@ public class ConsciousnessManager : MonoBehaviour
     [ContextMenu("Build / Rebuild Gameplay HUD")]
     public void EnsureHUDCreated()
     {
+        AutoBindUISpritesInEditor();
+
         Canvas canvas = GetComponent<Canvas>();
         if (canvas == null)
         {
@@ -1340,7 +1526,57 @@ public class ConsciousnessManager : MonoBehaviour
 
         if (endGamePanel != null)
         {
+            // 6a. Light Glow Fullscreen tepat di BELAKANG Title_BannerImage (LIGHT_WIN.png untuk Win, LIGHT.png untuk Lose, Alpha default 50%)
+            Transform lightT = endGamePanel.transform.Find("Title_LightGlow");
+            bool isLightNewlyCreated = false;
+            if (lightT == null)
+            {
+                RectTransform lightRt = PhoneUIHelper.CreatePanel(
+                    "Title_LightGlow",
+                    endGamePanel.transform,
+                    new Color(1f, 1f, 1f, 0.50f),
+                    Vector2.zero,
+                    Vector2.one
+                );
+                lightRt.GetComponent<Image>().raycastTarget = false;
+                lightT = lightRt;
+                isLightNewlyCreated = true;
+            }
+            endGameTitleLightImage = lightT.GetComponent<Image>();
+            if (endGameTitleLightImage != null)
+            {
+                endGameTitleLightImage.raycastTarget = false;
+
+                // Jika baru dibuat ATAU masih memakai ukuran kotak lama (0.08..0.92) & alpha 1.0 dari build otomatis sebelumnya,
+                // ubah sekali menjadi Fullscreen (0,0 ke 1,1) dan Alpha 50% (0.50f), lalu setelah itu biarkan bebas diotak-atik user!
+                RectTransform lRt = endGameTitleLightImage.rectTransform;
+                bool hadOldDefaultBox =
+                    Mathf.Approximately(lRt.anchorMin.x, 0.08f) &&
+                    Mathf.Approximately(lRt.anchorMin.y, 0.44f) &&
+                    Mathf.Approximately(lRt.anchorMax.x, 0.92f) &&
+                    Mathf.Approximately(lRt.anchorMax.y, 0.94f) &&
+                    lRt.anchoredPosition.sqrMagnitude < 1f &&
+                    lRt.sizeDelta.sqrMagnitude < 1f;
+
+                if (isLightNewlyCreated || hadOldDefaultBox)
+                {
+                    lRt.anchorMin = Vector2.zero;
+                    lRt.anchorMax = Vector2.one;
+                    lRt.anchoredPosition = Vector2.zero;
+                    lRt.sizeDelta = Vector2.zero;
+                    endGameTitleLightImage.preserveAspect = false;
+                    endGameTitleLightImage.color = new Color(1f, 1f, 1f, 0.50f);
+                }
+
+                if (endGameTitleLightImage.sprite == null && winLightGlowSprite != null)
+                {
+                    endGameTitleLightImage.sprite = winLightGlowSprite;
+                }
+            }
+
+            // 6b. Title Banner Image (YOU WIN.png untuk Win, YOU LOSE.png untuk Lose)
             Transform bannerT = endGamePanel.transform.Find("Title_BannerImage");
+            bool isBannerNewlyCreated = false;
             if (bannerT == null)
             {
                 RectTransform bannerRt = PhoneUIHelper.CreatePanel(
@@ -1352,21 +1588,65 @@ public class ConsciousnessManager : MonoBehaviour
                 );
                 bannerRt.GetComponent<Image>().raycastTarget = false;
                 bannerT = bannerRt;
+                isBannerNewlyCreated = true;
             }
             endGameTitleBannerImage = bannerT.GetComponent<Image>();
             if (endGameTitleBannerImage != null)
             {
-                endGameTitleBannerImage.preserveAspect = true;
-                if (youLoseTitleSprite != null)
+                if (isBannerNewlyCreated)
                 {
-                    endGameTitleBannerImage.sprite = youLoseTitleSprite;
+                    endGameTitleBannerImage.preserveAspect = true;
                     endGameTitleBannerImage.color = Color.white;
                 }
+                if (endGameTitleBannerImage.sprite == null && levelCompleteTitleSprite != null)
+                {
+                    endGameTitleBannerImage.sprite = levelCompleteTitleSprite;
+                }
+            }
+
+            // Pastikan urutan layer: Title_LightGlow berada di BELAKANG Title_BannerImage!
+            if (lightT != null && bannerT != null)
+            {
+                int bannerIdx = bannerT.GetSiblingIndex();
+                if (lightT.GetSiblingIndex() > bannerIdx)
+                {
+                    lightT.SetSiblingIndex(bannerIdx);
+                }
+            }
+
+            // 6c. Note / Peringatan di Tengah Bawah (Disclaimer)
+            Transform noteT = endGamePanel.transform.Find("Bottom_DisclaimerNote");
+            string defaultInitialNote = (generalDisclaimerNotes != null && generalDisclaimerNotes.Length > 0)
+                ? generalDisclaimerNotes[0]
+                : "Jangan ditiru! Mengemudi sambil bermain handphone sangat berbahaya. Ini hanya sekadar game.";
+
+            if (noteT == null)
+            {
+                endGameBottomNoteText = PhoneUIHelper.CreateText(
+                    "Bottom_DisclaimerNote",
+                    endGamePanel.transform,
+                    defaultInitialNote,
+                    new Color(1f, 0.92f, 0.68f, 0.95f),
+                    new Vector2(0.12f, 0.04f),
+                    new Vector2(0.88f, 0.15f),
+                    TextAnchor.MiddleCenter,
+                    24,
+                    FontStyle.Normal
+                );
+            }
+            else
+            {
+                endGameBottomNoteText = noteT.GetComponent<Text>();
             }
         }
 
         EnsureEndScreenButtonsBuilt();
-        ConfigureEndScreenButtons(isWin: false);
+        if (!Application.isPlaying)
+        {
+            // Di Edit Mode tampilkan preview default tampilan WIN (YOU WIN.png + LIGHT_WIN.png kuning + tombol NEXT)
+            ConfigureEndScreenButtons(isWin: true);
+        }
+        EnsurePauseSettingsPanelBuilt();
         PhoneUIHelper.ApplyProvidedFontToAllSceneTexts(customGameFont, customGameTmpFont);
     }
 
@@ -1374,7 +1654,19 @@ public class ConsciousnessManager : MonoBehaviour
     {
         if (isGameEnded) return;
 
-        isGamePausedByHud = !isGamePausedByHud;
+        SetGamePausedState(!isGamePausedByHud);
+    }
+
+    public void ResumeGameFromPause()
+    {
+        SetGamePausedState(false);
+    }
+
+    private void SetGamePausedState(bool paused)
+    {
+        if (isGameEnded) paused = false;
+
+        isGamePausedByHud = paused;
         Time.timeScale = isGamePausedByHud ? 0f : 1f;
 
         if (pauseHudButtonImage != null)
@@ -1382,6 +1674,247 @@ public class ConsciousnessManager : MonoBehaviour
             pauseHudButtonImage.sprite = isGamePausedByHud && pauseHoverOrPlaySprite != null
                 ? pauseHoverOrPlaySprite
                 : pauseIdleSprite;
+        }
+
+        EnsurePauseSettingsPanelBuilt();
+        if (pauseSettingsPanel != null)
+        {
+            pauseSettingsPanel.SetActive(isGamePausedByHud);
+            if (isGamePausedByHud)
+            {
+                pauseSettingsPanel.transform.SetAsLastSibling();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Membangun SettingsPanel (Pause Panel) di GameplayHUD_Canvas dengan struktur Hierarchy, ukuran, dan koordinat
+    /// yang SAMA PERSIS dengan SettingsPanel buatan teman di MainMenuScene.unity:
+    /// - SettingsPanel (1071 x 567, Sprite: CANVAS SETTINGS.png)
+    ///   ├─ Sound (479 x 85, Pos: (0, 28), Sprite: CANVAS SOUND.png + DraggableVolumeBar ["SoundVolume"])
+    ///   │   └─ Fill (379 x 31, Pos: (37, 1), Sprite: BAR SOUND.png, Image.Type.Filled)
+    ///   ├─ Music (479 x 85, Pos: (0, -78), Sprite: CANVAS MUSIC.png + DraggableVolumeBar ["MusicVolume"])
+    ///   │   └─ Fill (379 x 31, Pos: (38, 0), Sprite: BAR MUSIC.png, Image.Type.Filled)
+    ///   ├─ Quit (100 x 100, Pos: (491, 223), Sprite: TETOT.png -> Tombol Close/Resume)
+    ///   ├─ Pause_MainMenu_Button (Pos: (-210, -200), Sprite: BUTTON MAIN MENU + Hover BUTTON TEKAN MAIN MENU)
+    ///   └─ Pause_TryAgain_Button (Pos: (210, -200), Sprite: BUTTON TRY AGAIN + Hover BUTTON TEKAN TRY AGAIN)
+    /// </summary>
+    private void EnsurePauseSettingsPanelBuilt()
+    {
+        if (pauseSettingsPanel == null)
+        {
+            Transform existing = transform.Find("SettingsPanel");
+            if (existing != null) pauseSettingsPanel = existing.gameObject;
+        }
+
+        bool isNewlyCreated = false;
+        if (pauseSettingsPanel == null)
+        {
+            GameObject panelGo = new GameObject("SettingsPanel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            panelGo.transform.SetParent(transform, false);
+            RectTransform panelRt = panelGo.GetComponent<RectTransform>();
+            panelRt.anchorMin = new Vector2(0.5f, 0.5f);
+            panelRt.anchorMax = new Vector2(0.5f, 0.5f);
+            panelRt.pivot = new Vector2(0.5f, 0.5f);
+            panelRt.anchoredPosition = new Vector2(-9f, 0f);
+            panelRt.sizeDelta = new Vector2(1071f, 567f);
+
+            Image panelImg = panelGo.GetComponent<Image>();
+            if (settingsPanelBgSprite != null)
+            {
+                panelImg.sprite = settingsPanelBgSprite;
+                panelImg.color = Color.white;
+            }
+            else
+            {
+                panelImg.color = new Color(0.12f, 0.45f, 0.40f, 0.96f);
+            }
+            panelImg.raycastTarget = true;
+
+            pauseSettingsPanel = panelGo;
+            isNewlyCreated = true;
+        }
+
+        Transform panelTf = pauseSettingsPanel.transform;
+
+        // 1. Child: Sound (DraggableVolumeBar "SoundVolume") - struktur identik dengan MainMenuScene
+        Transform soundTf = panelTf.Find("Sound");
+        if (soundTf == null)
+        {
+            GameObject soundGo = new GameObject("Sound", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            soundGo.transform.SetParent(panelTf, false);
+            RectTransform soundRt = soundGo.GetComponent<RectTransform>();
+            soundRt.anchorMin = new Vector2(0.5f, 0.5f);
+            soundRt.anchorMax = new Vector2(0.5f, 0.5f);
+            soundRt.pivot = new Vector2(0.5f, 0.5f);
+            soundRt.anchoredPosition = new Vector2(0f, 25f);
+            soundRt.sizeDelta = new Vector2(479f, 85f);
+
+            Image soundImg = soundGo.GetComponent<Image>();
+            if (settingsSoundFrameSprite != null) soundImg.sprite = settingsSoundFrameSprite;
+            soundImg.color = Color.white;
+            soundImg.raycastTarget = true;
+
+            GameObject fillGo = new GameObject("Fill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            fillGo.transform.SetParent(soundGo.transform, false);
+            RectTransform fillRt = fillGo.GetComponent<RectTransform>();
+            fillRt.anchorMin = new Vector2(0.5f, 0.5f);
+            fillRt.anchorMax = new Vector2(0.5f, 0.5f);
+            fillRt.pivot = new Vector2(0.5f, 0.5f);
+            fillRt.anchoredPosition = new Vector2(37f, 1f);
+            fillRt.sizeDelta = new Vector2(379f, 31f);
+
+            Image fillImg = fillGo.GetComponent<Image>();
+            if (settingsSoundFillSprite != null) fillImg.sprite = settingsSoundFillSprite;
+            fillImg.color = Color.white;
+            fillImg.type = Image.Type.Filled;
+            fillImg.fillMethod = Image.FillMethod.Horizontal;
+            fillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fillImg.raycastTarget = false;
+
+            DraggableVolumeBar volBar = soundGo.AddComponent<DraggableVolumeBar>();
+            volBar.ConfigureBar(fillImg, "SoundVolume", 1f);
+        }
+
+        // 2. Child: Music (DraggableVolumeBar "MusicVolume") - struktur identik dengan MainMenuScene
+        Transform musicTf = panelTf.Find("Music");
+        if (musicTf == null)
+        {
+            GameObject musicGo = new GameObject("Music", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            musicGo.transform.SetParent(panelTf, false);
+            RectTransform musicRt = musicGo.GetComponent<RectTransform>();
+            musicRt.anchorMin = new Vector2(0.5f, 0.5f);
+            musicRt.anchorMax = new Vector2(0.5f, 0.5f);
+            musicRt.pivot = new Vector2(0.5f, 0.5f);
+            musicRt.anchoredPosition = new Vector2(0f, -82f);
+            musicRt.sizeDelta = new Vector2(479f, 85f);
+
+            Image musicImg = musicGo.GetComponent<Image>();
+            if (settingsMusicFrameSprite != null) musicImg.sprite = settingsMusicFrameSprite;
+            musicImg.color = Color.white;
+            musicImg.raycastTarget = true;
+
+            GameObject fillGo = new GameObject("Fill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            fillGo.transform.SetParent(musicGo.transform, false);
+            RectTransform fillRt = fillGo.GetComponent<RectTransform>();
+            fillRt.anchorMin = new Vector2(0.5f, 0.5f);
+            fillRt.anchorMax = new Vector2(0.5f, 0.5f);
+            fillRt.pivot = new Vector2(0.5f, 0.5f);
+            fillRt.anchoredPosition = new Vector2(38f, 0f);
+            fillRt.sizeDelta = new Vector2(379f, 31f);
+
+            Image fillImg = fillGo.GetComponent<Image>();
+            if (settingsMusicFillSprite != null) fillImg.sprite = settingsMusicFillSprite;
+            fillImg.color = Color.white;
+            fillImg.type = Image.Type.Filled;
+            fillImg.fillMethod = Image.FillMethod.Horizontal;
+            fillImg.fillOrigin = (int)Image.OriginHorizontal.Left;
+            fillImg.raycastTarget = false;
+
+            DraggableVolumeBar volBar = musicGo.AddComponent<DraggableVolumeBar>();
+            volBar.ConfigureBar(fillImg, "MusicVolume", 1f);
+        }
+
+        // 3. Child: Quit (Tombol Silang Merah TETOT.png di Pojok Kanan Atas SettingsPanel -> Resume Game)
+        Transform closeTf = panelTf.Find("Quit");
+        if (closeTf == null)
+        {
+            GameObject closeGo = new GameObject("Quit", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            closeGo.transform.SetParent(panelTf, false);
+            RectTransform closeRt = closeGo.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(0.5f, 0.5f);
+            closeRt.anchorMax = new Vector2(0.5f, 0.5f);
+            closeRt.pivot = new Vector2(0.5f, 0.5f);
+            closeRt.anchoredPosition = new Vector2(491f, 223f);
+            closeRt.sizeDelta = new Vector2(100f, 100f);
+
+            Image closeImg = closeGo.GetComponent<Image>();
+            if (settingsCloseBtnSprite != null) closeImg.sprite = settingsCloseBtnSprite;
+            closeImg.color = Color.white;
+            closeImg.raycastTarget = true;
+
+            pauseCloseResumeButton = closeGo.GetComponent<Button>();
+            pauseCloseResumeButton.targetGraphic = closeImg;
+            ApplySubtleInteractiveColorTint(pauseCloseResumeButton);
+        }
+        else
+        {
+            pauseCloseResumeButton = closeTf.GetComponent<Button>();
+            ApplySubtleInteractiveColorTint(pauseCloseResumeButton);
+        }
+
+        // 4. Child: Tombol [ MAIN MENU ] di bagian bawah kiri SettingsPanel
+        Transform mmBtnTf = panelTf.Find("Pause_MainMenu_Button");
+        if (mmBtnTf == null)
+        {
+            GameObject mmGo = new GameObject("Pause_MainMenu_Button", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            mmGo.transform.SetParent(panelTf, false);
+            RectTransform mmRt = mmGo.GetComponent<RectTransform>();
+            mmRt.anchorMin = new Vector2(0.5f, 0.5f);
+            mmRt.anchorMax = new Vector2(0.5f, 0.5f);
+            mmRt.pivot = new Vector2(0.5f, 0.5f);
+            mmRt.anchoredPosition = new Vector2(-195f, -198f);
+            mmRt.sizeDelta = new Vector2(280f, 88f);
+
+            pauseMainMenuButton = mmGo.GetComponent<Button>();
+            pauseMainMenuButton.targetGraphic = mmGo.GetComponent<Image>();
+            ApplySpriteSwapToButton(pauseMainMenuButton, null, btnMainMenuNormalSprite, btnMainMenuHoverSprite, "MAIN MENU");
+        }
+        else
+        {
+            pauseMainMenuButton = mmBtnTf.GetComponent<Button>();
+            ApplySpriteSwapToButton(pauseMainMenuButton, null, btnMainMenuNormalSprite, btnMainMenuHoverSprite, "MAIN MENU");
+        }
+
+        // 5. Child: Tombol [ TRY AGAIN ] di bagian bawah kanan SettingsPanel
+        Transform tryBtnTf = panelTf.Find("Pause_TryAgain_Button");
+        if (tryBtnTf == null)
+        {
+            GameObject tryGo = new GameObject("Pause_TryAgain_Button", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            tryGo.transform.SetParent(panelTf, false);
+            RectTransform tryRt = tryGo.GetComponent<RectTransform>();
+            tryRt.anchorMin = new Vector2(0.5f, 0.5f);
+            tryRt.anchorMax = new Vector2(0.5f, 0.5f);
+            tryRt.pivot = new Vector2(0.5f, 0.5f);
+            tryRt.anchoredPosition = new Vector2(195f, -198f);
+            tryRt.sizeDelta = new Vector2(280f, 88f);
+
+            pauseTryAgainButton = tryGo.GetComponent<Button>();
+            pauseTryAgainButton.targetGraphic = tryGo.GetComponent<Image>();
+            ApplySpriteSwapToButton(pauseTryAgainButton, null, btnTryAgainNormalSprite, btnTryAgainHoverSprite, "TRY AGAIN");
+        }
+        else
+        {
+            pauseTryAgainButton = tryBtnTf.GetComponent<Button>();
+            ApplySpriteSwapToButton(pauseTryAgainButton, null, btnTryAgainNormalSprite, btnTryAgainHoverSprite, "TRY AGAIN");
+        }
+
+        BindPauseSettingsPanelButtons();
+
+        if (isNewlyCreated && !isGamePausedByHud)
+        {
+            pauseSettingsPanel.SetActive(false);
+        }
+    }
+
+    private void BindPauseSettingsPanelButtons()
+    {
+        if (pauseCloseResumeButton != null)
+        {
+            pauseCloseResumeButton.onClick.RemoveAllListeners();
+            pauseCloseResumeButton.onClick.AddListener(ResumeGameFromPause);
+        }
+
+        if (pauseMainMenuButton != null)
+        {
+            pauseMainMenuButton.onClick.RemoveAllListeners();
+            pauseMainMenuButton.onClick.AddListener(GoToHomeOrLevel1);
+        }
+
+        if (pauseTryAgainButton != null)
+        {
+            pauseTryAgainButton.onClick.RemoveAllListeners();
+            pauseTryAgainButton.onClick.AddListener(RestartLevel);
         }
     }
 
@@ -1402,7 +1935,7 @@ public class ConsciousnessManager : MonoBehaviour
                 "Home_Button",
                 panelTf,
                 "HOME",
-                new Color(0.24f, 0.28f, 0.36f, 1f),
+                Color.white,
                 Color.white,
                 new Vector2(0.22f, 0.24f),
                 new Vector2(0.48f, 0.35f),
@@ -1427,7 +1960,7 @@ public class ConsciousnessManager : MonoBehaviour
                 "Restart_Button",
                 panelTf,
                 "COBA LAGI",
-                new Color(0.20f, 0.75f, 0.42f, 1f),
+                Color.white,
                 Color.white,
                 new Vector2(0.52f, 0.24f),
                 new Vector2(0.78f, 0.35f),
@@ -1455,7 +1988,7 @@ public class ConsciousnessManager : MonoBehaviour
                 "NextLevel_Button",
                 panelTf,
                 "LEVEL 2 ➔",
-                new Color(0.15f, 0.65f, 0.95f, 1f),
+                Color.white,
                 Color.white,
                 new Vector2(0.52f, 0.24f),
                 new Vector2(0.78f, 0.35f),

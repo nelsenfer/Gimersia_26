@@ -40,6 +40,7 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
     [SerializeField] private Text scoreAndTimerText;
     [SerializeField] private RectTransform playAreaRect;
     [SerializeField] private RectTransform bowlRect;
+    [SerializeField] private RectTransform baksoTemplateRect;
     [SerializeField] private GameObject resultOverlayPanel;
     [SerializeField] private Text resultOverlayText;
 
@@ -60,6 +61,14 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
     private string cachedCustomInstructionText;
     private Color cachedCustomInstructionColor = new Color(1f, 0.88f, 0.4f);
     private bool hasCachedCustomDefaults = false;
+    private bool hasCachedCustomBowlY = false;
+    private float cachedCustomBowlLocalY = 0f;
+    private float cachedCustomBowlNormalizedY = 0.14f;
+
+    private Sprite croppedBowlEmptySprite;
+    private Sprite croppedBowlHalfSprite;
+    private Sprite croppedBowlFullSprite;
+    private Sprite croppedFallingBaksoSprite;
 
     public Action<float> OnConsciousnessReward;
 
@@ -99,6 +108,13 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
             if (t != null) bowlRect = t.GetComponent<RectTransform>();
         }
 
+        if (playAreaRect != null && baksoTemplateRect == null)
+        {
+            Transform t = playAreaRect.Find("Bakso_Item_Template");
+            if (t == null) t = playAreaRect.Find("Bakso_Item");
+            if (t != null) baksoTemplateRect = t.GetComponent<RectTransform>();
+        }
+
         // Cari Bakso_ResultOverlay baik di dalam playAreaRect maupun di transform
         if (resultOverlayPanel == null)
         {
@@ -117,6 +133,12 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
         if (resultOverlayPanel != null && resultOverlayText == null)
         {
             resultOverlayText = resultOverlayPanel.GetComponentInChildren<Text>(true);
+        }
+
+        if (!Application.isPlaying)
+        {
+            EnsureBaksoTemplateInPlayArea();
+            ApplySpritesToHierarchyInEditOrPlayMode();
         }
     }
 
@@ -176,9 +198,9 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
             bowlRect = PhoneUIHelper.CreatePanel(
                 "Mangkok_Player",
                 playAreaRect,
-                new Color(0.95f, 0.95f, 0.98f, 1f),
-                new Vector2(0.36f, 0.08f),
-                new Vector2(0.64f, 0.16f)
+                Color.white,
+                new Vector2(0.32f, 0.04f),
+                new Vector2(0.68f, 0.24f)
             );
             bowlRect.GetComponent<Image>().raycastTarget = false;
 
@@ -194,7 +216,63 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
             );
         }
 
+        EnsureBaksoTemplateInPlayArea();
+        ApplySpritesToHierarchyInEditOrPlayMode();
         EnsureResultOverlayInsidePlayArea();
+    }
+
+    private void EnsureBaksoTemplateInPlayArea()
+    {
+        if (playAreaRect == null) return;
+
+        if (baksoTemplateRect == null)
+        {
+            Transform existing = playAreaRect.Find("Bakso_Item_Template");
+            if (existing == null) existing = playAreaRect.Find("Bakso_Item");
+            if (existing != null) baksoTemplateRect = existing.GetComponent<RectTransform>();
+        }
+
+        if (baksoTemplateRect == null)
+        {
+            baksoTemplateRect = PhoneUIHelper.CreatePanel(
+                "Bakso_Item_Template",
+                playAreaRect,
+                Color.white,
+                new Vector2(0.415f, 0.68f),
+                new Vector2(0.585f, 0.85f)
+            );
+            Image img = baksoTemplateRect.GetComponent<Image>();
+            if (img != null)
+            {
+                img.raycastTarget = false;
+                img.preserveAspect = true;
+            }
+        }
+    }
+
+    private void ApplySpritesToHierarchyInEditOrPlayMode()
+    {
+        AutoBindBaksoSpritesInEditor();
+
+        // 1. Pasang langsung gambar Mangkok Default (mangkok1.png) ke objek Mangkok_Player di Hierarchy!
+        UpdateBowlVisualByCaughtCount();
+
+        // 2. Pasang langsung gambar Bakso (Tak berjudul58_20261127123934.png) ke objek Bakso_Item_Template di Hierarchy!
+        if (baksoTemplateRect != null)
+        {
+            Image baksoImg = baksoTemplateRect.GetComponent<Image>();
+            if (baksoImg != null)
+            {
+                Sprite baksoSpr = GetEffectiveBaksoSprite();
+                if (baksoSpr != null)
+                {
+                    baksoImg.sprite = baksoSpr;
+                    baksoImg.color = Color.white;
+                    baksoImg.preserveAspect = true;
+                }
+                baksoImg.raycastTarget = false;
+            }
+        }
     }
 
     private void EnsureResultOverlayInsidePlayArea()
@@ -249,6 +327,43 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
 #endif
     }
 
+    /// <summary>
+    /// Karena file PNG mangkok (375x666) dan bakso (1080x1920) diekspor di atas kanvas layar HP penuh yang transparan,
+    /// saat Play Mode kita bisa memotong (crop) bagian transparan kosongnya agar ukuran mangkok & bakso pas memenuhi kotak RectTransform.
+    /// Di Edit Mode, tetap gunakan asset Sprite asli dari Project supaya tersimpan permanen di Inspector/Hierarchy tanpa hilang!
+    /// </summary>
+    private Sprite GetEffectiveBowlSprite(Sprite sourceAsset, ref Sprite runtimeCroppedCache, Rect tightPixelRect, Vector2 pivot)
+    {
+        if (sourceAsset == null) return null;
+        if (!Application.isPlaying) return sourceAsset;
+
+        if (runtimeCroppedCache != null) return runtimeCroppedCache;
+
+        Texture2D tex = sourceAsset.texture;
+        if (tex != null &&
+            tex.width >= tightPixelRect.xMax &&
+            tex.height >= tightPixelRect.yMax &&
+            sourceAsset.rect.width > tightPixelRect.width * 1.4f)
+        {
+            runtimeCroppedCache = Sprite.Create(tex, tightPixelRect, pivot, 100f);
+            runtimeCroppedCache.name = sourceAsset.name + "_Tight";
+            return runtimeCroppedCache;
+        }
+
+        return sourceAsset;
+    }
+
+    private Sprite GetEffectiveBaksoSprite()
+    {
+        // Tak berjudul58_20261127123934.png (1080x1920) -> area bakso di tengah: x=290, y=760, w=500, h=450
+        return GetEffectiveBowlSprite(
+            fallingBaksoSprite,
+            ref croppedFallingBaksoSprite,
+            new Rect(290f, 760f, 500f, 450f),
+            new Vector2(0.5f, 0.5f)
+        );
+    }
+
     private void OnValidate()
     {
         if (consciousnessPerBakso < 3.5f)
@@ -258,6 +373,10 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
         }
         AutoBindBaksoSpritesInEditor();
         AutoBindExistingUI();
+        if (!Application.isPlaying)
+        {
+            ApplySpritesToHierarchyInEditOrPlayMode();
+        }
     }
 
     private void Awake()
@@ -281,6 +400,18 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
             cachedCustomInstructionText = instructionText.text;
             cachedCustomInstructionColor = instructionText.color;
         }
+
+        if (bowlRect != null && playAreaRect != null)
+        {
+            cachedCustomBowlLocalY = bowlRect.localPosition.y;
+            Rect area = playAreaRect.rect;
+            if (area.height > 1f)
+            {
+                cachedCustomBowlNormalizedY = Mathf.Clamp((cachedCustomBowlLocalY - area.yMin) / area.height, 0.04f, 0.45f);
+            }
+            hasCachedCustomBowlY = true;
+        }
+
         hasCachedCustomDefaults = true;
     }
 
@@ -320,6 +451,12 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
             bowlRect.gameObject.SetActive(true);
         }
 
+        // Sembunyikan objek template bakso di Hierarchy saat Play Mode berjalan (karena dipakai sebagai cetakan/prefab jatuh)
+        if (baksoTemplateRect != null && Application.isPlaying)
+        {
+            baksoTemplateRect.gameObject.SetActive(false);
+        }
+
         if (resultOverlayPanel != null)
         {
             resultOverlayPanel.SetActive(false);
@@ -337,13 +474,28 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
         Image bowlImg = bowlRect.GetComponent<Image>();
         if (bowlImg == null) return;
 
+        // Aturan ganti gambar mangkok:
+        // - Default awal (0 - 2 bakso): mangkok1.png (bowlEmptySprite)
+        // - Jika sudah keisi >= 3 bakso (3 - 6 bakso): ganti ke mangkok2.png (bowlHalfSprite)
+        // - Jika sudah >= 6 (atau > 6) bakso: ganti ke mangkok3.png (bowlFullSprite)
+        // Catatan: semua 3 gambar mangkok (375x666) memakai kotak crop tinggi yang sama (x=82, y=150, w=208, h=196)
+        // dengan dasar mangkok di bagian bawah supaya saat berganti dari mangkok 1 -> 2 -> 3 ukuran mangkok tidak berubah/loncat!
+        Rect commonBowlCropRect = new Rect(82f, 150f, 208f, 196f);
+        Vector2 commonBowlPivot = new Vector2(0.5f, 0.35f);
+
         Sprite targetBowlSprite = null;
         if (caughtCount >= 6 && bowlFullSprite != null)
-            targetBowlSprite = bowlFullSprite;
+        {
+            targetBowlSprite = GetEffectiveBowlSprite(bowlFullSprite, ref croppedBowlFullSprite, commonBowlCropRect, commonBowlPivot);
+        }
         else if (caughtCount >= 3 && bowlHalfSprite != null)
-            targetBowlSprite = bowlHalfSprite;
+        {
+            targetBowlSprite = GetEffectiveBowlSprite(bowlHalfSprite, ref croppedBowlHalfSprite, commonBowlCropRect, commonBowlPivot);
+        }
         else if (bowlEmptySprite != null)
-            targetBowlSprite = bowlEmptySprite;
+        {
+            targetBowlSprite = GetEffectiveBowlSprite(bowlEmptySprite, ref croppedBowlEmptySprite, commonBowlCropRect, commonBowlPivot);
+        }
 
         if (targetBowlSprite != null)
         {
@@ -481,9 +633,12 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
         Rect area = playAreaRect.rect;
         if (area.width > 1f && area.height > 1f)
         {
-            // Gerakkan posisi X mangkok di dalam koordinat lokal playAreaRect tanpa merusak ukuran mangkok yang diatur user
+            // Hanya gerakkan posisi X mangkok di dalam koordinat lokal playAreaRect;
+            // kunci posisi Y sesuai yang sudah diatur user di Hierarchy!
             float targetLocalX = Mathf.Lerp(area.xMin, area.xMax, bowlNormalizedX);
-            float targetLocalY = Mathf.Lerp(area.yMin, area.yMax, 0.14f);
+            float targetLocalY = hasCachedCustomBowlY
+                ? cachedCustomBowlLocalY
+                : Mathf.Lerp(area.yMin, area.yMax, 0.14f);
 
             Vector3 pos = bowlRect.localPosition;
             pos.x = targetLocalX;
@@ -500,34 +655,39 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
         float randomX = UnityEngine.Random.Range(0.12f, 0.88f);
         float startY = 0.92f;
 
-        float halfSize = 0.085f;
-        RectTransform baksoRect = PhoneUIHelper.CreatePanel(
-            "Bakso_Item",
-            playAreaRect,
-            fallingBaksoSprite != null ? Color.white : new Color(0.68f, 0.45f, 0.32f, 1f),
-            new Vector2(randomX - halfSize, startY - halfSize),
-            new Vector2(randomX + halfSize, startY + halfSize)
-        );
-        Image baksoImg = baksoRect.GetComponent<Image>();
-        baksoImg.raycastTarget = false;
+        RectTransform baksoRect = null;
+        Sprite effectiveBaksoSprite = GetEffectiveBaksoSprite();
 
-        if (fallingBaksoSprite != null)
+        // Jika ada Bakso_Item_Template di Hierarchy, duplikat dari template tersebut agar ukuran/scale yang diatur user di Hierarchy ikut terpakai!
+        if (baksoTemplateRect != null)
         {
-            baksoImg.sprite = fallingBaksoSprite;
-            baksoImg.preserveAspect = true;
+            GameObject cloneObj = Instantiate(baksoTemplateRect.gameObject, playAreaRect);
+            cloneObj.name = "Bakso_Item_Active";
+            cloneObj.SetActive(true);
+            baksoRect = cloneObj.GetComponent<RectTransform>();
         }
         else
         {
-            PhoneUIHelper.CreateText(
-                "Label",
-                baksoRect,
-                "🧆",
-                Color.white,
-                new Vector2(0.05f, 0.05f),
-                new Vector2(0.95f, 0.95f),
-                TextAnchor.MiddleCenter,
-                55
+            float halfSize = 0.085f;
+            baksoRect = PhoneUIHelper.CreatePanel(
+                "Bakso_Item_Active",
+                playAreaRect,
+                effectiveBaksoSprite != null ? Color.white : new Color(0.68f, 0.45f, 0.32f, 1f),
+                new Vector2(randomX - halfSize, startY - halfSize),
+                new Vector2(randomX + halfSize, startY + halfSize)
             );
+        }
+
+        Image baksoImg = baksoRect.GetComponent<Image>();
+        if (baksoImg != null)
+        {
+            baksoImg.raycastTarget = false;
+            if (effectiveBaksoSprite != null)
+            {
+                baksoImg.sprite = effectiveBaksoSprite;
+                baksoImg.color = Color.white;
+                baksoImg.preserveAspect = true;
+            }
         }
 
         PositionItemInPlayArea(baksoRect, new Vector2(randomX, startY));
@@ -554,6 +714,8 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
 
     private void UpdateFallingBaksos()
     {
+        float catchTargetNormY = hasCachedCustomBowlY ? cachedCustomBowlNormalizedY : 0.14f;
+
         for (int i = activeBaksos.Count - 1; i >= 0; i--)
         {
             FallingBakso item = activeBaksos[i];
@@ -568,7 +730,7 @@ public class MinigameBakso : MonoBehaviour, IPointerDownHandler, IDragHandler
 
             // Deteksi tangkapan mangkok
             bool overlapX = Mathf.Abs(item.normalizedPos.x - bowlNormalizedX) <= 0.18f;
-            bool overlapY = Mathf.Abs(item.normalizedPos.y - 0.14f) <= 0.10f;
+            bool overlapY = Mathf.Abs(item.normalizedPos.y - catchTargetNormY) <= 0.12f;
 
             if (overlapX && overlapY)
             {

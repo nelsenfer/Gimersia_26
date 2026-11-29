@@ -232,7 +232,22 @@ public class GameplayAudioManager : MonoBehaviour
 
     private void Start()
     {
+        ApplySavedSoundVolumeFromPlayerPrefs();
         StartPlayerEngineLoop();
+    }
+
+    public static void ApplySavedSoundVolumeFromPlayerPrefs()
+    {
+        float savedVol = 1f;
+        if (PlayerPrefs.HasKey("SoundVolume"))
+        {
+            savedVol = PlayerPrefs.GetFloat("SoundVolume", 1f);
+        }
+        else if (PlayerPrefs.HasKey("MasterVolume"))
+        {
+            savedVol = PlayerPrefs.GetFloat("MasterVolume", 1f);
+        }
+        AudioListener.volume = Mathf.Clamp01(savedVol);
     }
 
     private void Update()

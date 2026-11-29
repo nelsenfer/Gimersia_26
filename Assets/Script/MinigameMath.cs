@@ -87,6 +87,23 @@ public class MinigameMath : MonoBehaviour
                 answerLabels[i] = answerButtons[i].GetComponentInChildren<Text>();
             }
         }
+
+        if (!Application.isPlaying)
+        {
+            AutoBindMathSpritesInEditor();
+            if (backgroundPanel != null)
+            {
+                if (backgroundPanel.sprite != null && !string.IsNullOrEmpty(backgroundPanel.sprite.name))
+                {
+                    mathBackgroundSprite = backgroundPanel.sprite;
+                }
+                else if (mathBackgroundSprite != null)
+                {
+                    backgroundPanel.sprite = mathBackgroundSprite;
+                    backgroundPanel.color = Color.white;
+                }
+            }
+        }
     }
 
     public void BuildPlaceholderUI()
