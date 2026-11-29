@@ -46,6 +46,13 @@ public class DraggableVolumeBar :
     {
         barRect = GetComponent<RectTransform>();
 
+        // Jika objek ini bernama "Music", pastikan volumeKey-nya menggunakan "MusicVolume" agar terpisah dari SoundVolume!
+        if (gameObject.name.IndexOf("Music", System.StringComparison.OrdinalIgnoreCase) >= 0 &&
+            (string.IsNullOrEmpty(volumeKey) || volumeKey.IndexOf("Sound", System.StringComparison.OrdinalIgnoreCase) >= 0))
+        {
+            volumeKey = "MusicVolume";
+        }
+
         if (fillImage == null)
         {
             Debug.LogError(
@@ -127,11 +134,17 @@ public class DraggableVolumeBar :
         // Update visual bar
         fillImage.fillAmount = currentVolume;
 
+        // Jika bar ini mengatur MusicVolume, langsung terapkan secara real-time ke BGM GameplayAudioManager!
+        if (!string.IsNullOrEmpty(volumeKey) &&
+            volumeKey.IndexOf("Music", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            GameplayAudioManager.SetMusicVolumeMultiplier(currentVolume);
+        }
         // Jika bar ini mengatur SoundVolume / MasterVolume, langsung terapkan juga ke AudioListener.volume
         // agar seluruh suara 2D & 3D (termasuk mobil NPC, mesin player, & SFX HP di GameplayScene) ikut berubah real-time!
-        if (string.IsNullOrEmpty(volumeKey) ||
-            volumeKey.IndexOf("Sound", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-            volumeKey.IndexOf("Master", System.StringComparison.OrdinalIgnoreCase) >= 0)
+        else if (string.IsNullOrEmpty(volumeKey) ||
+                 volumeKey.IndexOf("Sound", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                 volumeKey.IndexOf("Master", System.StringComparison.OrdinalIgnoreCase) >= 0)
         {
             AudioListener.volume = currentVolume;
         }

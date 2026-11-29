@@ -345,6 +345,17 @@ public class ConsciousnessManager : MonoBehaviour
                 tutorialPageNumberSprites[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Asset fix/Button dan UI/Main Menu Button/UI Level/{i + 1}.png");
             }
         }
+
+        if (tutorialSlideScreenshots == null || tutorialSlideScreenshots.Length != 3)
+            tutorialSlideScreenshots = new Sprite[3];
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (tutorialSlideScreenshots[i] == null)
+            {
+                tutorialSlideScreenshots[i] = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Sprite/tutorial/{i + 1}.png");
+            }
+        }
 #endif
         PhoneUIHelper.SetCustomDefaultFont(customGameFont, customGameTmpFont);
     }
@@ -2059,8 +2070,8 @@ public class ConsciousnessManager : MonoBehaviour
                 panelTf,
                 "1. KONTROL SETIR (AREA KIRI)",
                 new Color(1f, 0.96f, 0.72f, 1f),
-                new Vector2(0.10f, 0.81f),
-                new Vector2(0.88f, 0.92f),
+                new Vector2(0.10f, 0.855f),
+                new Vector2(0.88f, 0.945f),
                 TextAnchor.MiddleCenter,
                 46,
                 FontStyle.Bold
@@ -2071,19 +2082,37 @@ public class ConsciousnessManager : MonoBehaviour
             tutorialTitleText = titleTf.GetComponent<Text>();
         }
 
-        // 2. Kotak Tengah untuk Screenshot (Tutorial_Screenshot_Box -> Tutorial_Screenshot_Image)
+        // 2. Kotak Tengah untuk Screenshot 16:9 (1920x1080 -> 640 x 360 tepat proporsional 16:9!)
         Transform scBoxTf = panelTf.Find("Tutorial_Screenshot_Box");
+        bool isScBoxNew = false;
         if (scBoxTf == null)
         {
             RectTransform boxRt = PhoneUIHelper.CreatePanel(
                 "Tutorial_Screenshot_Box",
                 panelTf,
-                new Color(0.05f, 0.16f, 0.15f, 0.55f),
-                new Vector2(0.12f, 0.36f),
-                new Vector2(0.88f, 0.79f)
+                new Color(0.04f, 0.14f, 0.13f, 0.85f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f)
             );
+            boxRt.pivot = new Vector2(0.5f, 0.5f);
+            boxRt.anchoredPosition = new Vector2(0f, 44f);
+            boxRt.sizeDelta = new Vector2(648f, 368f); // Frame tipis 4px mengelilingi gambar 640x360 (16:9)
             boxRt.GetComponent<Image>().raycastTarget = false;
             scBoxTf = boxRt;
+            isScBoxNew = true;
+        }
+        else
+        {
+            // Jika masih memakai anchor lama (0.12..0.88) yang terlalu lebar dari rasio 16:9, sesuaikan sekali ke 648x368 (16:9)!
+            RectTransform boxRt = scBoxTf.GetComponent<RectTransform>();
+            if (boxRt != null && Mathf.Approximately(boxRt.anchorMin.x, 0.12f) && Mathf.Approximately(boxRt.anchorMax.x, 0.88f))
+            {
+                boxRt.anchorMin = new Vector2(0.5f, 0.5f);
+                boxRt.anchorMax = new Vector2(0.5f, 0.5f);
+                boxRt.pivot = new Vector2(0.5f, 0.5f);
+                boxRt.anchoredPosition = new Vector2(0f, 44f);
+                boxRt.sizeDelta = new Vector2(648f, 368f);
+            }
         }
 
         Transform scImgTf = scBoxTf.Find("Tutorial_Screenshot_Image");
@@ -2093,9 +2122,12 @@ public class ConsciousnessManager : MonoBehaviour
                 "Tutorial_Screenshot_Image",
                 scBoxTf,
                 Color.white,
-                new Vector2(0.02f, 0.04f),
-                new Vector2(0.98f, 0.96f)
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f)
             );
+            imgRt.pivot = new Vector2(0.5f, 0.5f);
+            imgRt.anchoredPosition = Vector2.zero;
+            imgRt.sizeDelta = new Vector2(640f, 360f); // Tepat 16:9 (1920x1080 dibagi 3)!
             tutorialScreenshotImage = imgRt.GetComponent<Image>();
             tutorialScreenshotImage.preserveAspect = true;
             tutorialScreenshotImage.raycastTarget = false;
@@ -2104,6 +2136,15 @@ public class ConsciousnessManager : MonoBehaviour
         else
         {
             tutorialScreenshotImage = scImgTf.GetComponent<Image>();
+            RectTransform imgRt = scImgTf.GetComponent<RectTransform>();
+            if (imgRt != null && (isScBoxNew || Mathf.Approximately(imgRt.anchorMin.x, 0.02f)))
+            {
+                imgRt.anchorMin = new Vector2(0.5f, 0.5f);
+                imgRt.anchorMax = new Vector2(0.5f, 0.5f);
+                imgRt.pivot = new Vector2(0.5f, 0.5f);
+                imgRt.anchoredPosition = Vector2.zero;
+                imgRt.sizeDelta = new Vector2(640f, 360f);
+            }
         }
 
         Transform hintTf = scBoxTf.Find("Screenshot_Placeholder_Hint");
@@ -2135,16 +2176,24 @@ public class ConsciousnessManager : MonoBehaviour
                 panelTf,
                 tutorialSlideDescriptions != null && tutorialSlideDescriptions.Length > 0 ? tutorialSlideDescriptions[0] : "",
                 Color.white,
-                new Vector2(0.10f, 0.19f),
-                new Vector2(0.90f, 0.34f),
+                new Vector2(0.09f, 0.155f),
+                new Vector2(0.91f, 0.275f),
                 TextAnchor.MiddleCenter,
-                30,
+                28,
                 FontStyle.Normal
             );
         }
         else
         {
             tutorialDescriptionText = descTf.GetComponent<Text>();
+            RectTransform descRt = descTf.GetComponent<RectTransform>();
+            if (descRt != null && Mathf.Approximately(descRt.anchorMin.y, 0.19f) && Mathf.Approximately(descRt.anchorMax.y, 0.34f))
+            {
+                descRt.anchorMin = new Vector2(0.09f, 0.155f);
+                descRt.anchorMax = new Vector2(0.91f, 0.275f);
+                descRt.offsetMin = Vector2.zero;
+                descRt.offsetMax = Vector2.zero;
+            }
         }
 
         // 4. Tombol Close / Skip di Pojok Kanan Atas (TETOT.png)

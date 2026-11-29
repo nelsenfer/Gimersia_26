@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
@@ -119,9 +120,21 @@ public class GameplayAudioManager : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float phoneSfxVolume = 0.75f;
 
+    [Header("5. BGM / Musik Latar (Otomatis Terhubung dari Assets/Audio/bgm)")]
+    [Tooltip("lazarosv-concrete-jungle-beat-i-401790.mp3 - BGM In-Game saat menyetir malam (Loop)")]
+    [SerializeField] private AudioClip inGameBgmLoopClip;
+    [Tooltip("ultrafi-stutterbass-funk-538045mainmenu.mp3 - BGM Main Menu")]
+    [SerializeField] private AudioClip mainMenuBgmLoopClip;
+    [Tooltip("musinova-relaxed-funky-hip-hop-drum-and-bass-642052 mainmenu.mp3 - Alternatif BGM Main Menu")]
+    [SerializeField] private AudioClip alternateMainMenuBgmClip;
+    [Range(0f, 1f)]
+    [SerializeField] private float baseBgmVolume = 0.48f;
+
+    private AudioSource bgmMusicSource;
     private AudioSource playerEngineSource;
     private AudioSource heartbeatSource;
     private AudioSource sfxOneShotSource;
+    private float currentMusicVolumeMultiplier = 1f;
 
     private AudioClip activePlayerEngineClip;
     private AudioClip activeLaneChangeClip;
@@ -144,6 +157,72 @@ public class GameplayAudioManager : MonoBehaviour
     private readonly List<AudioSource> activeNpcSources = new List<AudioSource>();
     private bool isGameplayStopped = false;
     private bool isGameplayPaused = false;
+
+    private static AudioSource mainMenuRuntimeBgmSource;
+    private static AudioClip cachedMainMenuBgmClip;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void RegisterSceneBgmBootstrap()
+    {
+        SceneManager.sceneLoaded -= OnAnySceneLoadedForBgm;
+        SceneManager.sceneLoaded += OnAnySceneLoadedForBgm;
+        EnsureBgmForActiveScene(SceneManager.GetActiveScene());
+    }
+
+    private static void OnAnySceneLoadedForBgm(Scene scene, LoadSceneMode mode)
+    {
+        EnsureBgmForActiveScene(scene);
+    }
+
+    private static void EnsureBgmForActiveScene(Scene scene)
+    {
+        bool isMainMenu = scene.name.IndexOf("MainMenu", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                          (FindFirstObjectByType<MainMenuController>() != null && FindFirstObjectByType<ConsciousnessManager>() == null);
+
+        if (!isMainMenu)
+        {
+            if (mainMenuRuntimeBgmSource != null)
+            {
+                mainMenuRuntimeBgmSource.Stop();
+            }
+            return;
+        }
+
+        if (cachedMainMenuBgmClip == null)
+        {
+#if UNITY_EDITOR
+            cachedMainMenuBgmClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm/ultrafi-stutterbass-funk-538045mainmenu.mp3");
+            if (cachedMainMenuBgmClip == null)
+                cachedMainMenuBgmClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm/musinova-relaxed-funky-hip-hop-drum-and-bass-642052 mainmenu.mp3");
+#endif
+            if (cachedMainMenuBgmClip == null && Instance != null)
+            {
+                cachedMainMenuBgmClip = Instance.mainMenuBgmLoopClip != null
+                    ? Instance.mainMenuBgmLoopClip
+                    : Instance.alternateMainMenuBgmClip;
+            }
+        }
+
+        if (cachedMainMenuBgmClip == null) return;
+
+        if (mainMenuRuntimeBgmSource == null)
+        {
+            GameObject mmBgmObj = new GameObject("MainMenu_BGM_Source");
+            mainMenuRuntimeBgmSource = mmBgmObj.AddComponent<AudioSource>();
+            mainMenuRuntimeBgmSource.loop = true;
+            mainMenuRuntimeBgmSource.playOnAwake = false;
+            mainMenuRuntimeBgmSource.spatialBlend = 0f;
+            mainMenuRuntimeBgmSource.ignoreListenerVolume = true;
+        }
+
+        float savedMusicVol = PlayerPrefs.GetFloat("MusicVolume", 1f);
+        mainMenuRuntimeBgmSource.clip = cachedMainMenuBgmClip;
+        mainMenuRuntimeBgmSource.volume = 0.50f * Mathf.Clamp01(savedMusicVol);
+        if (!mainMenuRuntimeBgmSource.isPlaying)
+        {
+            mainMenuRuntimeBgmSource.Play();
+        }
+    }
 
     public static GameplayAudioManager EnsureExists()
     {
@@ -201,6 +280,13 @@ public class GameplayAudioManager : MonoBehaviour
             phoneTapClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/TapPhonemp3.mp3");
         if (adPopupClip == null)
             adPopupClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/SFX/Iklanpop.mp3");
+
+        if (inGameBgmLoopClip == null)
+            inGameBgmLoopClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm/lazarosv-concrete-jungle-beat-i-401790.mp3");
+        if (mainMenuBgmLoopClip == null)
+            mainMenuBgmLoopClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm/ultrafi-stutterbass-funk-538045mainmenu.mp3");
+        if (alternateMainMenuBgmClip == null)
+            alternateMainMenuBgmClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/bgm/musinova-relaxed-funky-hip-hop-drum-and-bass-642052 mainmenu.mp3");
     }
 
     private void Reset()
@@ -249,6 +335,26 @@ public class GameplayAudioManager : MonoBehaviour
             savedVol = PlayerPrefs.GetFloat("MasterVolume", 1f);
         }
         AudioListener.volume = Mathf.Clamp01(savedVol);
+
+        float savedMusicVol = PlayerPrefs.GetFloat("MusicVolume", 1f);
+        SetMusicVolumeMultiplier(savedMusicVol);
+    }
+
+    public static void SetMusicVolumeMultiplier(float multiplier)
+    {
+        float clamped = Mathf.Clamp01(multiplier);
+        if (mainMenuRuntimeBgmSource != null)
+        {
+            mainMenuRuntimeBgmSource.volume = 0.50f * clamped;
+        }
+
+        if (Instance == null) return;
+
+        Instance.currentMusicVolumeMultiplier = clamped;
+        if (Instance.bgmMusicSource != null)
+        {
+            Instance.bgmMusicSource.volume = Instance.baseBgmVolume * Instance.currentMusicVolumeMultiplier;
+        }
     }
 
     private void Update()
@@ -337,6 +443,11 @@ public class GameplayAudioManager : MonoBehaviour
 
     private void SetupAudioSources()
     {
+        bgmMusicSource = CreateChildAudioSource("BGM_Music_Source", true);
+        bgmMusicSource.clip = inGameBgmLoopClip;
+        bgmMusicSource.ignoreListenerVolume = true; // Agar slider MusicVolume & SoundVolume bekerja independen!
+        bgmMusicSource.volume = baseBgmVolume * currentMusicVolumeMultiplier;
+
         playerEngineSource = CreateChildAudioSource("PlayerEngine_Source", true);
         playerEngineSource.clip = activePlayerEngineClip;
         playerEngineSource.volume = playerEngineVolume;
@@ -369,6 +480,13 @@ public class GameplayAudioManager : MonoBehaviour
     public void StartPlayerEngineLoop()
     {
         isGameplayStopped = false;
+        if (bgmMusicSource != null && inGameBgmLoopClip != null && !bgmMusicSource.isPlaying)
+        {
+            bgmMusicSource.clip = inGameBgmLoopClip;
+            bgmMusicSource.volume = baseBgmVolume * currentMusicVolumeMultiplier;
+            bgmMusicSource.Play();
+        }
+
         if (playerEngineSource != null && activePlayerEngineClip != null && !playerEngineSource.isPlaying)
         {
             playerEngineSource.clip = activePlayerEngineClip;
@@ -565,6 +683,7 @@ public class GameplayAudioManager : MonoBehaviour
         Instance.isGameplayStopped = true;
         Instance.isGameplayPaused = false;
 
+        if (Instance.bgmMusicSource != null) Instance.bgmMusicSource.Stop();
         if (Instance.playerEngineSource != null) Instance.playerEngineSource.Stop();
         if (Instance.heartbeatSource != null) Instance.heartbeatSource.Stop();
 
