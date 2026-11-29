@@ -194,7 +194,11 @@ public class ConsciousnessManager : MonoBehaviour
     [SerializeField] private Image distanceBarFillImage;
     private bool isGamePausedByHud = false;
 
-    // Menyimpan level yang dipilih saat transisi "Level Selanjutnya" / "Home"
+    // Key level yang dikirim dari MainMenuController melalui PlayerPrefs.
+    private const string SelectedLevelKey = "SelectedLevel";
+    private const string HighestUnlockedLevelKey = "HighestUnlockedLevel";
+
+    // Override hanya digunakan untuk Restart Level dan Next Level.
     private static int pendingLevelOverride = -1;
 
     private float currentConsciousness;
@@ -399,13 +403,18 @@ public class ConsciousnessManager : MonoBehaviour
 
         if (pendingLevelOverride >= 1 && pendingLevelOverride <= 3)
         {
+            // Prioritaskan override untuk Restart Level atau Next Level.
             currentLevel = pendingLevelOverride;
             pendingLevelOverride = -1;
         }
         else
         {
-            currentLevel = Mathf.Clamp(currentLevel, 1, 3);
+            // Jika masuk dari Main Menu, gunakan level yang dipilih pemain.
+            int selectedLevel = PlayerPrefs.GetInt(SelectedLevelKey, currentLevel);
+            currentLevel = Mathf.Clamp(selectedLevel, 1, 3);
         }
+
+        Debug.Log($"[ConsciousnessManager] Memulai Level {currentLevel}.");
 
         ApplyCurrentLevelSettings();
         ResetAllGameplaySystems();
@@ -717,34 +726,100 @@ public class ConsciousnessManager : MonoBehaviour
     }
 
     private void TriggerWin()
+{
+    isGameEnded = true;
+
+    // =====================================
+    // LEVEL PROGRESSION DEBUG
+    // =====================================
+
+    int completedLevel = CurrentLevel;
+
+    int highestUnlockedLevel = PlayerPrefs.GetInt(
+        HighestUnlockedLevelKey,
+        1
+    );
+
+    Debug.Log(
+        $"[LEVEL DEBUG] Level selesai: {completedLevel} | " +
+        $"Level tertinggi sebelum update: {highestUnlockedLevel}"
+    );
+
+    if (completedLevel < 3)
     {
-        isGameEnded = true;
-        StopAllGameplaySystems();
-        GameplayAudioManager.PlayWinSequence();
-        SetEyelidCoverage(0f, 0f);
-        ResetHeadPivot();
+        int nextLevel = completedLevel + 1;
 
-        if (endGamePanel != null)
+        if (nextLevel > highestUnlockedLevel)
         {
-            endGamePanel.SetActive(true);
-            ConfigureEndScreenButtons(isWin: true);
-            if (endGameTitleText != null && (endGameTitleBannerImage == null || levelCompleteTitleSprite == null))
-            {
-                endGameTitleText.text = CurrentLevel < 3
-                    ? $"🏠 LEVEL {CurrentLevel} SELESAI!"
-                    : "🏠 SELAMAT SAMPAI RUMAH!";
-                endGameTitleText.color = new Color(0.35f, 1f, 0.55f);
-            }
-            if (endGameDetailText != null)
-            {
-                endGameDetailText.text = $"Level {CurrentLevel} ({startingDistanceKm:F1} KM) berhasil dilewati!\nSisa Nyawa: {currentLives}/{maxLives}";
-            }
-            UpdateBottomDisclaimerNoteUI(isWin: true);
-        }
+            PlayerPrefs.SetInt(
+                HighestUnlockedLevelKey,
+                nextLevel
+            );
 
-        Debug.Log($"<color=lime>[MENANG LEVEL {CurrentLevel}]</color> Berhasil menyelesaikan {startingDistanceKm:F1} KM!");
+            Debug.Log(
+                $"[Level Progression] Level {nextLevel} berhasil dibuka!"
+            );
+        }
+        else
+        {
+            Debug.Log(
+                $"[Level Progression] Level {nextLevel} sebenarnya sudah terbuka."
+            );
+        }
     }
 
+    PlayerPrefs.Save();
+
+    int savedHighestLevel = PlayerPrefs.GetInt(
+        HighestUnlockedLevelKey,
+        1
+    );
+
+    Debug.Log(
+        $"[LEVEL DEBUG] HighestUnlockedLevel setelah update: {savedHighestLevel}"
+    );
+
+    // =====================================
+    // WIN SCREEN
+    // =====================================
+
+    StopAllGameplaySystems();
+
+    GameplayAudioManager.PlayWinSequence();
+    SetEyelidCoverage(0f, 0f);
+    ResetHeadPivot();
+
+    if (endGamePanel != null)
+    {
+        endGamePanel.SetActive(true);
+        ConfigureEndScreenButtons(isWin: true);
+
+        if (endGameTitleText != null &&
+            (endGameTitleBannerImage == null ||
+             levelCompleteTitleSprite == null))
+        {
+            endGameTitleText.text = CurrentLevel < 3
+                ? $"🏠 LEVEL {CurrentLevel} SELESAI!"
+                : "🏠 SELAMAT SAMPAI RUMAH!";
+
+            endGameTitleText.color = new Color(0.35f, 1f, 0.55f);
+        }
+
+        if (endGameDetailText != null)
+        {
+            endGameDetailText.text =
+                $"Level {CurrentLevel} ({startingDistanceKm:F1} KM) berhasil dilewati!\n" +
+                $"Sisa Nyawa: {currentLives}/{maxLives}";
+        }
+
+        UpdateBottomDisclaimerNoteUI(isWin: true);
+    }
+
+    Debug.Log(
+        $"<color=lime>[MENANG LEVEL {CurrentLevel}]</color> " +
+        $"Berhasil menyelesaikan {startingDistanceKm:F1} KM!"
+    );
+}
     private void UpdateBottomDisclaimerNoteUI(bool isWin)
     {
         if (endGamePanel == null) return;
@@ -970,7 +1045,10 @@ public class ConsciousnessManager : MonoBehaviour
     {
         isGamePausedByHud = false;
         ResetAllGameplaySystems();
-        pendingLevelOverride = 1;
+
+        // Jangan membawa override Level 1 ke Main Menu.
+        // Pemain harus bisa memilih level lain dari Level Selection.
+        pendingLevelOverride = -1;
 
         if (Application.CanStreamedLevelBeLoaded("MainMenuScene"))
         {

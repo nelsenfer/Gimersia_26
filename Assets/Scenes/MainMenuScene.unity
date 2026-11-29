@@ -1199,6 +1199,7 @@ GameObject:
   - component: {fileID: 467973548}
   - component: {fileID: 467973547}
   - component: {fileID: 467973546}
+  - component: {fileID: 467973549}
   m_Layer: 5
   m_Name: Level 2
   m_TagString: Untagged
@@ -1270,7 +1271,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 467973547}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 515865988}
+        m_TargetAssemblyTypeName: MainMenuController, Assembly-CSharp
+        m_MethodName: PlaySelectedLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 2
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &467973547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1309,6 +1322,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 467973544}
   m_CullTransparentMesh: 1
+--- !u!114 &467973549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 467973544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 384dfbdbf5882ba4f88a4a80913bc4e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelUnlockButton
+  levelButton: {fileID: 467973546}
+  darkFog: {fileID: 678715091}
+  levelNumber: 2
 --- !u!1 &468297516
 GameObject:
   m_ObjectHideFlags: 0
@@ -2104,12 +2132,12 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 515865988}
         m_TargetAssemblyTypeName: MainMenuController, Assembly-CSharp
-        m_MethodName: PlayGame
-        m_Mode: 1
+        m_MethodName: PlaySelectedLevel
+        m_Mode: 3
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
+          m_IntArgument: 1
           m_FloatArgument: 0
           m_StringArgument: 
           m_BoolArgument: 0
@@ -2575,6 +2603,7 @@ GameObject:
   - component: {fileID: 810792068}
   - component: {fileID: 810792067}
   - component: {fileID: 810792066}
+  - component: {fileID: 810792069}
   m_Layer: 5
   m_Name: Level 3
   m_TagString: Untagged
@@ -2646,7 +2675,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 810792067}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 515865988}
+        m_TargetAssemblyTypeName: MainMenuController, Assembly-CSharp
+        m_MethodName: PlaySelectedLevel
+        m_Mode: 3
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 3
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &810792067
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2685,6 +2726,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 810792064}
   m_CullTransparentMesh: 1
+--- !u!114 &810792069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 810792064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 384dfbdbf5882ba4f88a4a80913bc4e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LevelUnlockButton
+  levelButton: {fileID: 810792066}
+  darkFog: {fileID: 495442522}
+  levelNumber: 3
 --- !u!1 &845975623
 GameObject:
   m_ObjectHideFlags: 0

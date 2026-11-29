@@ -7,6 +7,23 @@ using UnityEngine.InputSystem;
 public class MainMenuController : MonoBehaviour
 {
     private const string VolumeKey = "MasterVolume";
+    private const string SelectedLevelKey = "SelectedLevel";
+    private const string HighestUnlockedLevelKey = "HighestUnlockedLevel";
+
+    // Reset progres hanya saat aplikasi/game baru dimulai.
+    // Tidak dipanggil ketika berpindah scene atau kembali ke Main Menu.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetLevelProgressOnSessionStart()
+    {
+        PlayerPrefs.SetInt(HighestUnlockedLevelKey, 1);
+        PlayerPrefs.SetInt(SelectedLevelKey, 1);
+        PlayerPrefs.Save();
+
+        Debug.Log(
+            "[MainMenu] Sesi baru dimulai. " +
+            "Level 1 terbuka, Level 2 dan 3 terkunci."
+        );
+    }
 
     [Header("Scene Settings")]
     [SerializeField] private string gameplaySceneName = "GameplayScene";
@@ -29,49 +46,43 @@ public class MainMenuController : MonoBehaviour
 
     private void Start()
     {
-        // Tampilkan Main Menu saat permainan dimulai
+        // Tampilkan Main Menu saat permainan dimulai.
         SetMainMenuVisible(true);
 
-        // Sembunyikan panel Level saat awal
+        // Sembunyikan panel Level saat awal.
         if (levelBackground != null)
             levelBackground.SetActive(false);
 
         if (levelPanel != null)
             levelPanel.SetActive(false);
 
-        // Sembunyikan panel lainnya saat awal
+        // Sembunyikan panel lainnya saat awal.
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
 
         if (creditPanel != null)
             creditPanel.SetActive(false);
 
-        // Load saved master volume
-        float savedVolume = PlayerPrefs.GetFloat(
-            VolumeKey, 1f
-        );
+        // Load saved master volume.
+        float savedVolume = PlayerPrefs.GetFloat(VolumeKey, 1f);
 
         AudioListener.volume = savedVolume;
 
-        // Initialize volume slider
+        // Initialize volume slider.
         if (masterVolumeSlider != null)
         {
             masterVolumeSlider.minValue = 0f;
             masterVolumeSlider.maxValue = 1f;
 
-            masterVolumeSlider.SetValueWithoutNotify(
-                savedVolume
-            );
+            masterVolumeSlider.SetValueWithoutNotify(savedVolume);
 
-            masterVolumeSlider.onValueChanged.AddListener(
-                SetMasterVolume
-            );
+            masterVolumeSlider.onValueChanged.AddListener(SetMasterVolume);
         }
     }
 
     private void Update()
     {
-        // ESC untuk menutup Level Panel
+        // ESC untuk menutup Level Panel.
         if (levelPanel == null || !levelPanel.activeSelf)
             return;
 
@@ -80,9 +91,7 @@ public class MainMenuController : MonoBehaviour
         {
             CloseLevelPanel();
 
-            Debug.Log(
-                "[MainMenu] Kembali ke Main Menu menggunakan ESC."
-            );
+            Debug.Log("[MainMenu] Kembali ke Main Menu menggunakan ESC.");
         }
     }
 
@@ -102,22 +111,17 @@ public class MainMenuController : MonoBehaviour
     // PLAY BUTTON: OPEN LEVEL PANEL
     public void OpenLevelPanel()
     {
-        // Matikan seluruh elemen Main Menu
         SetMainMenuVisible(false);
 
-        // Tutup panel lainnya
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
 
         if (creditPanel != null)
             creditPanel.SetActive(false);
 
-        // Tampilkan Level Background terlebih dahulu
         if (levelBackground != null)
         {
             levelBackground.SetActive(true);
-
-            // Atur background berada di belakang Level Panel
             levelBackground.transform.SetAsLastSibling();
         }
         else
@@ -127,12 +131,9 @@ public class MainMenuController : MonoBehaviour
             );
         }
 
-        // Tampilkan Level Panel di atas background
         if (levelPanel != null)
         {
             levelPanel.SetActive(true);
-
-            // Pastikan Level Panel berada paling depan
             levelPanel.transform.SetAsLastSibling();
 
             Debug.Log(
@@ -150,18 +151,55 @@ public class MainMenuController : MonoBehaviour
     // BACK BUTTON / ESC
     public void CloseLevelPanel()
     {
-        // Sembunyikan Level Panel
         if (levelPanel != null)
             levelPanel.SetActive(false);
 
-        // Sembunyikan Level Background
         if (levelBackground != null)
             levelBackground.SetActive(false);
 
-        // Kembalikan Main Menu
         SetMainMenuVisible(true);
 
         Debug.Log("[MainMenu] Kembali ke Main Menu.");
+    }
+
+    // SELECT LEVEL
+    public void PlaySelectedLevel(int levelNumber)
+    {
+        if (levelNumber < 1 || levelNumber > 3)
+        {
+            Debug.LogWarning(
+                "[Level Selection] Nomor level tidak valid!"
+            );
+
+            return;
+        }
+
+        // Periksa level tertinggi yang sudah terbuka.
+        int highestUnlockedLevel = PlayerPrefs.GetInt(
+            HighestUnlockedLevelKey, 1
+        );
+
+        // Tolak jika level masih terkunci.
+        if (levelNumber > highestUnlockedLevel)
+        {
+            Debug.LogWarning(
+                "[Level Selection] Level " +
+                levelNumber + " masih terkunci!"
+            );
+
+            return;
+        }
+
+        // Simpan level yang dipilih.
+        PlayerPrefs.SetInt(SelectedLevelKey, levelNumber);
+        PlayerPrefs.Save();
+
+        Debug.Log(
+            "[Level Selection] Level " + levelNumber + " dipilih."
+        );
+
+        // Masuk ke GameplayScene yang sama.
+        PlayGame();
     }
 
     // START GAME
@@ -229,11 +267,7 @@ public class MainMenuController : MonoBehaviour
     {
         AudioListener.volume = Mathf.Clamp01(value);
 
-        PlayerPrefs.SetFloat(
-            VolumeKey,
-            AudioListener.volume
-        );
-
+        PlayerPrefs.SetFloat(VolumeKey, AudioListener.volume);
         PlayerPrefs.Save();
     }
 
@@ -251,9 +285,7 @@ public class MainMenuController : MonoBehaviour
     {
         if (masterVolumeSlider != null)
         {
-            masterVolumeSlider.onValueChanged.RemoveListener(
-                SetMasterVolume
-            );
+            masterVolumeSlider.onValueChanged.RemoveListener(SetMasterVolume);
         }
     }
 }
