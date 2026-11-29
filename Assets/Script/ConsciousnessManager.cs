@@ -1071,7 +1071,7 @@ public class ConsciousnessManager : MonoBehaviour
 
         if (distanceText != null)
         {
-            distanceText.text = $"LV.{CurrentLevel} | {remainingDistanceKm:F2} KM";
+            distanceText.text = $"{remainingDistanceKm:F2} KM";
         }
 
         if (sleepWarningText != null)
@@ -1552,9 +1552,21 @@ public class ConsciousnessManager : MonoBehaviour
                 }
                 distanceBarFillImage.raycastTarget = false;
             }
+
+            // Hubungkan komponen Text di dalam HUD_VerticalKmBar (seperti objek "Text" di bawah bar) ke distanceText agar angkanya berubah real-time sesuai sisa jarak!
+            Text kmBarChildText = kmBarTf.GetComponentInChildren<Text>(true);
+            if (kmBarChildText != null)
+            {
+                distanceText = kmBarChildText;
+                if (!Application.isPlaying)
+                {
+                    ApplyCurrentLevelSettings();
+                    distanceText.text = $"{startingDistanceKm:F2} KM";
+                }
+            }
         }
 
-        // 4c. Label Teks Jarak Tempuh sudah digantikan oleh HUD_VerticalKmBar (Jika masih ada di Hierarchy lama, hapus otomatis agar tidak muncul lagi!)
+        // 4c. Label Teks Jarak Tempuh lama di luar bar (HUD_DistanceText) dihapus otomatis jika masih ada, tanpa mereset distanceText milik HUD_VerticalKmBar!
         Transform distRoot = transform.Find("HUD_DistanceText");
         if (distRoot != null)
         {
@@ -1563,7 +1575,6 @@ public class ConsciousnessManager : MonoBehaviour
             else
                 DestroyImmediate(distRoot.gameObject);
         }
-        distanceText = null;
 
         // 5. Peringatan Ngantuk
         if (sleepWarningText == null)
