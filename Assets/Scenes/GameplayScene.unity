@@ -8079,7 +8079,7 @@ MonoBehaviour:
   npcEngineLoopClip: {fileID: 8300000, guid: 11be5df1268a7774aa32aca7eb97afae, type: 3}
   campaignNpcAudioClip: {fileID: 8300000, guid: e0c5051963babe04fb803bf460c48873, type: 3}
   campaignNpcNameKeyword: kampanye
-  pirateShipNpcAudioClip: {fileID: 8300000, guid: a64afb2b571f4b04fb6aee6f8c03421e, type: 3}
+  pirateShipNpcAudioClip: {fileID: 8300000, guid: 272adada0e7c1ac4b96005553336dfb3, type: 3}
   pirateShipNpcNameKeyword: Bajak
   specialTrollNpcAudioClip: {fileID: 8300000, guid: 11be5df1268a7774aa32aca7eb97afae, type: 3}
   specialTrollNpcNameKeyword: Angkot
