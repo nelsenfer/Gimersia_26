@@ -12,7 +12,9 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private string gameplaySceneName = "GameplayScene";
 
     [Header("Main Menu Objects")]
-    [SerializeField] private GameObject[] mainMenuObjects;
+    [SerializeField] private GameObject background;
+    [SerializeField] private GameObject menuPole;
+    [SerializeField] private GameObject gameTitle;
 
     [Header("Level Panel")]
     [SerializeField] private GameObject levelPanel;
@@ -62,10 +64,9 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // DETECT ESCAPE KEY
     private void Update()
     {
-        // ESC hanya berfungsi ketika Level Panel terbuka
+        // ESC untuk menutup Level Panel
         if (levelPanel == null || !levelPanel.activeSelf)
             return;
 
@@ -74,43 +75,45 @@ public class MainMenuController : MonoBehaviour
         {
             CloseLevelPanel();
 
-            Debug.Log(
-                "[MainMenu] Level Panel ditutup menggunakan ESC."
-            );
+            Debug.Log("[MainMenu] Kembali ke Main Menu menggunakan ESC.");
         }
     }
 
-    // SHOW OR HIDE MAIN MENU
+    // SHOW OR HIDE MAIN MENU OBJECTS
     private void SetMainMenuVisible(bool visible)
     {
-        if (mainMenuObjects == null)
-            return;
+        if (background != null)
+            background.SetActive(visible);
 
-        foreach (GameObject menuObject in mainMenuObjects)
-        {
-            if (menuObject != null)
-                menuObject.SetActive(visible);
-        }
+        if (menuPole != null)
+            menuPole.SetActive(visible);
+
+        if (gameTitle != null)
+            gameTitle.SetActive(visible);
     }
 
     // PLAY BUTTON: OPEN LEVEL PANEL
     public void OpenLevelPanel()
     {
+        // Matikan seluruh elemen Main Menu
+        SetMainMenuVisible(false);
+
+        // Tutup panel lainnya
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
 
         if (creditPanel != null)
             creditPanel.SetActive(false);
 
-        // Matikan tampilan Main Menu
-        SetMainMenuVisible(false);
-
         // Tampilkan Level Panel
         if (levelPanel != null)
         {
             levelPanel.SetActive(true);
 
-            Debug.Log("[MainMenu] Level Panel berhasil dibuka.");
+            // Pastikan Level Panel berada paling depan
+            levelPanel.transform.SetAsLastSibling();
+
+            Debug.Log("[MainMenu] Full Level Panel dibuka.");
         }
         else
         {
@@ -120,18 +123,19 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // BACK BUTTON / ESC: RETURN TO MAIN MENU
+    // BACK BUTTON / ESC
     public void CloseLevelPanel()
     {
         if (levelPanel != null)
             levelPanel.SetActive(false);
 
+        // Kembalikan Main Menu
         SetMainMenuVisible(true);
 
         Debug.Log("[MainMenu] Kembali ke Main Menu.");
     }
 
-    // START GAME: DIPANGGIL DARI LEVEL PANEL
+    // START GAME
     public void PlayGame()
     {
         if (!Application.CanStreamedLevelBeLoaded(gameplaySceneName))
@@ -158,7 +162,10 @@ public class MainMenuController : MonoBehaviour
             creditPanel.SetActive(false);
 
         if (settingsPanel != null)
+        {
             settingsPanel.SetActive(true);
+            settingsPanel.transform.SetAsLastSibling();
+        }
     }
 
     // CLOSE SETTINGS
@@ -175,7 +182,10 @@ public class MainMenuController : MonoBehaviour
             settingsPanel.SetActive(false);
 
         if (creditPanel != null)
+        {
             creditPanel.SetActive(true);
+            creditPanel.transform.SetAsLastSibling();
+        }
     }
 
     // CLOSE CREDITS
