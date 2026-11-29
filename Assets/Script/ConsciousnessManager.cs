@@ -1668,6 +1668,7 @@ public class ConsciousnessManager : MonoBehaviour
 
         isGamePausedByHud = paused;
         Time.timeScale = isGamePausedByHud ? 0f : 1f;
+        GameplayAudioManager.SetGameplayAudioPaused(isGamePausedByHud);
 
         if (pauseHudButtonImage != null)
         {
